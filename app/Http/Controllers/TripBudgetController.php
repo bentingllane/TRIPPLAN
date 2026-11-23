@@ -29,7 +29,10 @@ class TripBudgetController extends Controller
         $budget = $trip->group_budget;
         $activitySchedule = $trip->activity_schedule ?? [];
         $placeActivitySchedule = $trip->place_activity_schedule ?? [];
-        $scheduledPlaceSlugs = collect($activitySchedule)->flatten()->filter('is_string')->unique();
+        $scheduledPlaceSlugs = collect($activitySchedule)
+            ->flatten()
+            ->filter(fn (mixed $slug): bool => is_string($slug))
+            ->unique();
         $scheduledPlaces = TouristDestination::query()
             ->whereIn('slug', $scheduledPlaceSlugs)
             ->get(['slug', 'name', 'category', 'activities'])
