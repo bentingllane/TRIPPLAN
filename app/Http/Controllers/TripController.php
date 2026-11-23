@@ -1,0 +1,501 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\TouristDestination;
+use App\Models\Trip;
+use Carbon\Carbon;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class TripController extends Controller
+{
+    public function create(Request $request): View
+    {
+        $destinations = TouristDestination::query()
+            ->where('is_published', true)
+            ->orderBy('name')
+            ->get(['slug', 'name', 'municipality_name', 'province_name', 'region_name']);
+
+        $destinationOptions = $destinations->map(function (TouristDestination $place): array {
+            $location = collect([$place->municipality_name, $place->province_name, $place->region_name])
+                ->filter(fn (?string $part): bool => $part !== null && $part !== $place->name)
+                ->unique()
+                ->implode(', ');
+
+            return [
+                'slug' => $place->slug,
+                'label' => $place->name.($location !== '' ? ' — '.$location : ''),
+                'name' => $place->name,
+            ];
+        });
+
+        $requestedDestination = trim((string) $request->query('destination', ''));
+        $requestedName = Str::before($requestedDestination, ',');
+        $selectedDestination = $requestedDestination !== ''
+            ? $destinations->first(fn (TouristDestination $place): bool => $place->slug === $requestedDestination
+                || $place->name === $requestedDestination
+                || $place->name === $requestedName
+                || Str::startsWith($place->name, $requestedName))
+            : null;
+        $selectedDestination ??= $destinations->firstWhere('slug', 'el-nido-and-bacuit-bay') ?? $destinations->first();
+
+        return view('trips.create', [
+            'destination' => $selectedDestination?->slug ?? '',
+            'destinationName' => $selectedDestination?->name ?? '',
+            'startDate' => now()->addDays(24)->toDateString(),
+            'endDate' => now()->addDays(28)->toDateString(),
+            'destinations' => $destinationOptions,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'destination' => [
+                'required',
+                'string',
+                Rule::exists('tourist_destinations', 'slug')->where('is_published', true),
+            ],
+            'start_date' => ['required', 'date', 'after_or_equal:today'],
+            'end_date' => ['required', 'date', 'after:start_date'],
+            'travelers' => ['required', 'integer', 'min:1', 'max:20'],
+            'group_budget' => ['required', 'numeric', 'min:0', 'max:100000000'],
+            'travel_style' => ['required', Rule::in(['relaxed', 'adventure', 'culture'])],
+        ]);
+
+        $selectedDestination = TouristDestination::query()
+            ->where('slug', $validated['destination'])
+            ->where('is_published', true)
+            ->firstOrFail();
+        $locationParts = collect([$selectedDestination->municipality_name, $selectedDestination->province_name])
+            ->filter(fn (?string $part): bool => $part !== null && $part !== $selectedDestination->name)
+            ->unique()
+            ->all();
+        $validated['destination'] = $selectedDestination->name.($locationParts !== [] ? ', '.implode(', ', $locationParts) : '');
+
+        $request->session()->put('trip_draft', $validated);
+        $request->session()->forget('trip_record_id');
+
+        return redirect()->route('trips.activities');
+    }
+
+    public function activities(Request $request): View|RedirectResponse
+    {
+        $tripDraft = $request->session()->get('trip_draft');
+
+        if (! is_array($tripDraft)) {
+            return redirect()->route('trips.create');
+        }
+
+        $days = [];
+        $date = Carbon::parse($tripDraft['start_date']);
+        $lastDate = Carbon::parse($tripDraft['end_date']);
+
+        while ($date->lte($lastDate)) {
+            $days[] = [
+                'weekday' => $date->format('D'),
+                'day' => $date->format('j'),
+                'date' => $date->toDateString(),
+                'month' => $date->format('F'),
+            ];
+
+            $date->addDay();
+        }
+
+        $destinationName = Str::before($tripDraft['destination'], ',');
+        $destinationPlace = TouristDestination::query()
+            ->where('is_published', true)
+            ->where('name', $destinationName)
+            ->first();
+
+        if (! $destinationPlace instanceof TouristDestination) {
+            $destinationPlace = TouristDestination::query()
+                ->where('is_published', true)
+                ->where('name', 'like', $destinationName.'%')
+                ->first();
+        }
+
+        $places = collect();
+
+        if ($destinationPlace instanceof TouristDestination) {
+            $places->push($destinationPlace);
+
+            if ($destinationPlace->province_name !== null) {
+                $places = $places->merge(TouristDestination::query()
+                    ->where('is_published', true)
+                    ->where('province_name', $destinationPlace->province_name)
+                    ->where('slug', '!=', $destinationPlace->slug)
+                    ->orderBy('name')
+                    ->get(['slug', 'name', 'region_name', 'province_name', 'municipality_name', 'category', 'summary', 'image_url']));
+            }
+
+            if ($places->count() < 8) {
+                $places = $places->merge(TouristDestination::query()
+                    ->where('is_published', true)
+                    ->where('region_name', $destinationPlace->region_name)
+                    ->whereNotIn('slug', $places->pluck('slug'))
+                    ->orderBy('province_name')
+                    ->orderBy('name')
+                    ->get(['slug', 'name', 'region_name', 'province_name', 'municipality_name', 'category', 'summary', 'image_url']));
+            }
+        } else {
+            $places = TouristDestination::query()
+                ->where('is_published', true)
+                ->orderBy('name')
+                ->get(['slug', 'name', 'region_name', 'province_name', 'municipality_name', 'category', 'summary', 'image_url']);
+        }
+
+        $places = $places->unique('slug')->take(30)->values();
+        $defaultDate = $days[min(1, count($days) - 1)]['date'];
+        $activitySchedule = $tripDraft['activity_schedule'] ?? [];
+        $postedSchedule = $request->old('activity_schedule');
+
+        if (is_string($postedSchedule)) {
+            $decodedSchedule = json_decode($postedSchedule, true);
+
+            if (is_array($decodedSchedule)) {
+                $activitySchedule = $decodedSchedule;
+            }
+        } elseif (is_array($postedSchedule)) {
+            $activitySchedule = $postedSchedule;
+        }
+
+        $activeDate = (string) $request->old('activity_date', $tripDraft['activity_date'] ?? $defaultDate);
+        $validDates = collect($days)->pluck('date')->all();
+
+        if (! in_array($activeDate, $validDates, true)) {
+            $activeDate = $defaultDate;
+        }
+
+        if ($activitySchedule === [] && ! empty($tripDraft['activities'])) {
+            $legacyActivityNames = $tripDraft['activities'];
+            $activitySchedule[$activeDate] = $places
+                ->whereIn('name', $legacyActivityNames)
+                ->pluck('slug')
+                ->values()
+                ->all();
+        }
+
+        $oldSelectedActivities = $request->old('activities');
+
+        if (is_array($oldSelectedActivities)) {
+            $activitySchedule[$activeDate] = $oldSelectedActivities;
+        }
+
+        $activitySchedule = collect($activitySchedule)
+            ->filter(fn ($slugs, $dateKey): bool => in_array((string) $dateKey, $validDates, true) && is_array($slugs))
+            ->map(fn (array $slugs): array => array_values(array_unique(array_filter($slugs, 'is_string'))))
+            ->all();
+
+        return view('trips.activities', [
+            'trip' => $tripDraft,
+            'days' => $days,
+            'places' => $places,
+            'categories' => $places->pluck('category')->unique()->values(),
+            'selectedDate' => $activeDate,
+            'activitySchedule' => $activitySchedule,
+            'selectedActivitySlugs' => $activitySchedule[$activeDate] ?? [],
+        ]);
+    }
+
+    public function storeActivities(Request $request): RedirectResponse
+    {
+        $validActivitySlugs = TouristDestination::query()
+            ->where('is_published', true)
+            ->pluck('slug')
+            ->all();
+
+        $validated = $request->validate([
+            'activities' => ['nullable', 'array'],
+            'activities.*' => [Rule::in($validActivitySlugs)],
+            'activity_schedule' => ['required', 'json', 'max:25000'],
+            'activity_date' => ['required', 'date', 'after_or_equal:'.$request->session()->get('trip_draft.start_date'), 'before_or_equal:'.$request->session()->get('trip_draft.end_date')],
+        ]);
+
+        $tripDraft = $request->session()->get('trip_draft', []);
+        $activitySchedule = json_decode($validated['activity_schedule'], true, 512, JSON_THROW_ON_ERROR);
+
+        if (! is_array($activitySchedule)) {
+            throw ValidationException::withMessages(['activity_schedule' => 'Your activity selections could not be read. Please choose them again.']);
+        }
+
+        $startDate = Carbon::parse($tripDraft['start_date']);
+        $endDate = Carbon::parse($tripDraft['end_date']);
+        $validDates = [];
+
+        while ($startDate->lte($endDate)) {
+            $validDates[] = $startDate->toDateString();
+            $startDate->addDay();
+        }
+
+        foreach ($activitySchedule as $dateKey => $slugs) {
+            if (! is_string($dateKey) || ! in_array($dateKey, $validDates, true) || ! is_array($slugs)) {
+                throw ValidationException::withMessages(['activity_schedule' => 'Choose activities for the dates in your trip.']);
+            }
+
+            foreach ($slugs as $slug) {
+                if (! is_string($slug) || ! in_array($slug, $validActivitySlugs, true)) {
+                    throw ValidationException::withMessages(['activity_schedule' => 'One or more selected places are no longer available.']);
+                }
+            }
+
+            $activitySchedule[$dateKey] = array_values(array_unique($slugs));
+        }
+
+        $activeDate = $validated['activity_date'];
+        $activitySchedule[$activeDate] = array_values(array_unique($validated['activities'] ?? []));
+        $destinationNames = TouristDestination::query()
+            ->whereIn('slug', collect($activitySchedule)->flatten()->unique())
+            ->pluck('name', 'slug');
+
+        $tripDraft['activity_schedule'] = $activitySchedule;
+        $tripDraft['activities'] = collect($activitySchedule)
+            ->flatten()
+            ->unique()
+            ->map(fn (string $slug): ?string => $destinationNames->get($slug))
+            ->filter()
+            ->values()
+            ->all();
+        $tripDraft['activity_date'] = $validated['activity_date'];
+        $request->session()->put('trip_draft', $tripDraft);
+
+        $trip = $request->user()->trips()->find($request->session()->get('trip_record_id'));
+
+        if ($trip instanceof Trip) {
+            $trip->update($tripDraft);
+        } else {
+            $trip = $request->user()->trips()->create($tripDraft);
+        }
+
+        $request->session()->put('trip_record_id', $trip->id);
+
+        return redirect()->route('trips.review');
+    }
+
+    public function review(Request $request): View|RedirectResponse
+    {
+        $tripDraft = $request->session()->get('trip_draft');
+
+        if (! is_array($tripDraft)) {
+            return redirect()->route('trips.create');
+        }
+
+        $itineraryTemplates = [
+            [
+                ['time' => '09:00', 'name' => 'Arrive and check in', 'details' => '1 hour · Settle into your stay', 'image' => 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=500&auto=format&fit=crop'],
+                ['time' => '15:00', 'name' => 'Town and beach walk', 'details' => '2 hours · Get to know the neighborhood', 'image' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=500&auto=format&fit=crop'],
+                ['time' => '19:00', 'name' => 'Dinner by the shore', 'details' => '1.5 hours · Local seafood', 'image' => 'https://images.unsplash.com/photo-1547592180-85f173990554?w=500&auto=format&fit=crop'],
+            ],
+            [
+                ['key' => 'Island hopping - Tour A', 'time' => '08:00', 'name' => 'Island hopping · Tour A', 'details' => '6 hours · Big Lagoon + 3 stops', 'image' => 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=500&auto=format&fit=crop'],
+                ['key' => 'Nacpan Beach', 'time' => '15:00', 'name' => 'Nacpan Beach', 'details' => '3 hours · Swim, unwind & explore', 'image' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=500&auto=format&fit=crop'],
+                ['key' => 'Sunset seafood dinner', 'time' => '19:00', 'name' => 'Sunset seafood dinner', 'details' => '1.5 hours · El Nido town', 'image' => 'https://images.unsplash.com/photo-1547592180-85f173990554?w=500&auto=format&fit=crop'],
+            ],
+            [
+                ['time' => '09:00', 'name' => 'Nacpan Beach morning', 'details' => '3 hours · Golden sand and clear water', 'image' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=500&auto=format&fit=crop'],
+                ['time' => '14:00', 'name' => 'Town and market walk', 'details' => '2 hours · Browse local shops', 'image' => 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=500&auto=format&fit=crop'],
+            ],
+            [
+                ['time' => '10:00', 'name' => 'Island viewpoint', 'details' => '2 hours · Easy scenic walk', 'image' => 'https://images.unsplash.com/photo-1530789253388-582c481c54b0?w=500&auto=format&fit=crop'],
+                ['time' => '17:00', 'name' => 'Farewell sunset', 'details' => '1 hour · A last look at the coast', 'image' => 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500&auto=format&fit=crop'],
+            ],
+            [
+                ['time' => '08:00', 'name' => 'Breakfast in town', 'details' => '1 hour · Local coffee and breakfast', 'image' => 'https://images.unsplash.com/photo-1547592180-85f173990554?w=500&auto=format&fit=crop'],
+                ['time' => '11:00', 'name' => 'Check out and depart', 'details' => 'Allow time for your transfer', 'image' => 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=500&auto=format&fit=crop'],
+            ],
+        ];
+
+        $days = [];
+        $date = Carbon::parse($tripDraft['start_date']);
+        $lastDate = Carbon::parse($tripDraft['end_date']);
+        $dayIndex = 0;
+        $selectedActivities = $tripDraft['activities'] ?? [];
+        $activityDate = $tripDraft['activity_date'] ?? $date->copy()->addDay()->toDateString();
+        $activitySchedule = $tripDraft['activity_schedule'] ?? null;
+        $scheduledSlugs = collect(is_array($activitySchedule) ? $activitySchedule : [])->flatten()->unique();
+        $scheduledPlaces = TouristDestination::query()
+            ->where('is_published', true)
+            ->whereIn('slug', $scheduledSlugs)
+            ->get(['slug', 'name', 'municipality_name', 'province_name', 'category', 'image_url'])
+            ->keyBy('slug');
+
+        while ($date->lte($lastDate)) {
+            $dayActivities = $itineraryTemplates[$dayIndex] ?? [];
+
+            if (is_array($activitySchedule)) {
+                $dayActivities = collect($activitySchedule[$date->toDateString()] ?? [])
+                    ->map(function (string $slug, int $index) use ($scheduledPlaces): ?array {
+                        $place = $scheduledPlaces->get($slug);
+
+                        if (! $place instanceof TouristDestination) {
+                            return null;
+                        }
+
+                        $location = collect([$place->municipality_name, $place->province_name])
+                            ->filter(fn (?string $part): bool => $part !== null && $part !== $place->name)
+                            ->unique()
+                            ->implode(', ');
+
+                        return [
+                            'time' => 'Stop '.($index + 1),
+                            'name' => $place->name,
+                            'details' => $place->category.($location !== '' ? ' / '.$location : ''),
+                            'image' => $place->image_url,
+                        ];
+                    })
+                    ->filter()
+                    ->values()
+                    ->all();
+            } elseif ($date->toDateString() === $activityDate && array_key_exists('activities', $tripDraft)) {
+                $dayActivities = $itineraryTemplates[1] ?? [];
+                $dayActivities = array_values(array_filter(
+                    $dayActivities,
+                    fn (array $activity): bool => in_array($activity['key'], $selectedActivities, true),
+                ));
+            } elseif ($dayIndex === 1 && array_key_exists('activities', $tripDraft)) {
+                $dayActivities = [];
+            }
+
+            $days[] = [
+                'short' => $date->format('D'),
+                'number' => $date->format('j'),
+                'date' => $date->toDateString(),
+                'label' => $date->format('l, d F'),
+                'weather' => $dayIndex === 1 ? '28°C · Mostly sunny · A good day to be outside' : '27°C · Partly sunny · Great for exploring',
+                'activities' => $dayActivities,
+            ];
+
+            $date->addDay();
+            $dayIndex++;
+        }
+
+        $tripRecord = $request->user()->trips()->find($request->session()->get('trip_record_id'));
+
+        if (! $tripRecord) {
+            $tripRecord = $request->user()->trips()->create($tripDraft);
+            $request->session()->put('trip_record_id', $tripRecord->id);
+        }
+
+        $defaultActiveDate = $days[min(1, count($days) - 1)]['date'];
+        $activeDayIndex = collect($days)->search(
+            fn (array $day): bool => $day['date'] === ($tripDraft['activity_date'] ?? $defaultActiveDate),
+        );
+
+        return view('trips.itinerary', [
+            'trip' => $tripDraft,
+            'tripRecord' => $tripRecord,
+            'days' => $days,
+            'activityCount' => collect($days)->sum(fn (array $day): int => count($day['activities'])),
+            'activeDayIndex' => is_int($activeDayIndex) ? $activeDayIndex : min(1, count($days) - 1),
+        ]);
+    }
+
+    public function index(Request $request): View
+    {
+        return view('trips.index', [
+            'trips' => $request->user()->trips()->latest()->get(),
+        ]);
+    }
+
+    public function show(Request $request, Trip $trip): RedirectResponse
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $request->session()->put('trip_draft', $trip->toArray());
+        $request->session()->put('trip_record_id', $trip->id);
+
+        return redirect()->route('trips.review');
+    }
+
+    public function routeMap(Request $request, Trip $trip): View
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $selectedActivities = $trip->activities ?? ['Island hopping - Tour A', 'Nacpan Beach', 'Sunset seafood dinner'];
+        $activityDetails = [
+            'Island hopping - Tour A' => [
+                'name' => 'Big Lagoon',
+                'description' => 'Island hopping · Tour A',
+                'meta' => 'Boat tour · ★ 4.9 · 6 hours',
+                'time' => '08:00',
+                'image' => 'https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?w=500&auto=format&fit=crop',
+                'x' => 27,
+                'y' => 67,
+            ],
+            'Nacpan Beach' => [
+                'name' => 'Nacpan Beach',
+                'description' => 'Swim, unwind & explore',
+                'meta' => 'Beach · ★ 4.8 · 3 hours',
+                'time' => '15:00',
+                'image' => 'https://images.unsplash.com/photo-1500375592092-40eb2168fd21?w=500&auto=format&fit=crop',
+                'x' => 70,
+                'y' => 17,
+            ],
+            'Sunset seafood dinner' => [
+                'name' => 'El Nido town',
+                'description' => 'Sunset seafood dinner',
+                'meta' => 'Food & drink · ★ 4.7 · 1.5 hours',
+                'time' => '19:00',
+                'image' => 'https://images.unsplash.com/photo-1547592180-85f173990554?w=500&auto=format&fit=crop',
+                'x' => 73,
+                'y' => 82,
+            ],
+        ];
+        $stops = collect($selectedActivities)
+            ->filter(fn (string $activity): bool => isset($activityDetails[$activity]))
+            ->map(fn (string $activity): array => $activityDetails[$activity])
+            ->values();
+        $tripStartDate = Carbon::parse($trip->start_date);
+        $tripEndDate = Carbon::parse($trip->end_date);
+        $days = [];
+        $date = $tripStartDate->copy();
+        $activityDate = Carbon::parse($trip->activity_date ?? $tripStartDate->copy()->addDay());
+
+        while ($date->lte($tripEndDate)) {
+            $days[] = [
+                'short' => $date->format('D'),
+                'number' => $date->format('j'),
+                'date' => $date->toDateString(),
+                'label' => $date->format('d M'),
+            ];
+
+            $date->addDay();
+        }
+
+        $activityDayIndex = collect($days)->search(fn (array $day): bool => $day['date'] === $activityDate->toDateString());
+
+        return view('trips.route', [
+            'trip' => $trip,
+            'days' => $days,
+            'activityDate' => $activityDate->toDateString(),
+            'activityDayNumber' => is_int($activityDayIndex) ? $activityDayIndex + 1 : 1,
+            'activityDayLabel' => $activityDate->format('d M'),
+            'stops' => $stops,
+        ]);
+    }
+
+    public function print(Request $request, Trip $trip): View
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+
+        return view('trips.print', ['trip' => $trip]);
+    }
+
+    public function complete(Request $request): RedirectResponse
+    {
+        $tripDraft = $request->session()->get('trip_draft');
+
+        if (! is_array($tripDraft)) {
+            return redirect()->route('trips.create');
+        }
+
+        $request->session()->forget('trip_record_id');
+        $request->session()->forget('trip_draft');
+
+        return redirect()->route('trips.index')->with('trip_saved', 'Your trip is saved in My Trips.');
+    }
+}
