@@ -83,6 +83,32 @@ class TouristDestination extends Model
     }
 
     /**
+     * @return array{min: int, max: int}
+     */
+    public function estimatedVisitExpense(): array
+    {
+        if ($this->slug === 'butuan-national-museum') {
+            return ['min' => 200, 'max' => 650];
+        }
+
+        $category = strtolower($this->category);
+
+        if (str_contains($category, 'museum') || str_contains($category, 'historical') || str_contains($category, 'heritage') || str_contains($category, 'church') || str_contains($category, 'culture')) {
+            return ['min' => 150, 'max' => 900];
+        }
+
+        if (str_contains($category, 'beach') || str_contains($category, 'island') || str_contains($category, 'marine')) {
+            return ['min' => 300, 'max' => 2500];
+        }
+
+        if (str_contains($category, 'adventure') || str_contains($category, 'mountain') || str_contains($category, 'hiking') || str_contains($category, 'waterfall') || str_contains($category, 'cave')) {
+            return ['min' => 300, 'max' => 2000];
+        }
+
+        return ['min' => 200, 'max' => 1200];
+    }
+
+    /**
      * @return array<int, array{key: string, name: string, type: string, estimate: string, estimate_min: int, estimate_max: int}>
      */
     public function suggestedActivities(): array

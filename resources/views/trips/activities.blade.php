@@ -59,10 +59,17 @@
     .place-activity-option small { color: #0879df; font-size: 11px; font-weight: 700; text-align: right; }
     .activity-count-row { display: flex; justify-content: space-between; gap: 10px; margin: 17px 0 18px; color: #213e59; font-size: 13px; font-weight: 700; }
     .activity-count-row span:last-child { color: #8190a0; font-weight: 400; }
+    .activity-estimate-summary { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:12px; padding:15px 17px; border:1px solid #dcebf8; border-radius:12px; background:#f5faff; }
+    .activity-estimate-summary span { display:block; color:#718096; font-size:12px; }
+    .activity-estimate-summary strong { display:block; margin-top:4px; color:#0879df; font-size:17px; }
+    .activity-estimate-summary small { display:block; margin-top:4px; color:#8190a0; font-size:10px; }
+    .activity-submit-actions { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
     .activity-error, .activity-empty { display: none; padding: 12px 15px; border-radius: 10px; color: #9f2637; background: #fff0f1; font-size: 13px; }
     .activity-empty { color: #718096; background: white; text-align: center; }
     .review-button { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 11px; color: white; background: #0879df; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
     .review-button:hover { background: #0565bd; }
+    .budget-button { display:flex; width:100%; min-height:56px; align-items:center; justify-content:center; gap:9px; border:1px solid #0879df; border-radius:11px; color:#0879df; background:white; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+    .budget-button:hover { background:#f1f8ff; }
     @media (max-width: 900px) {
         .activities-page { padding: 0 1px; }
         .activities-toolbar { margin-bottom: 15px; }
@@ -104,7 +111,12 @@
         .place-activity-option span { flex-direction: column; gap: 3px; }
         .place-activity-option strong, .place-activity-option small { font-size: 8px; text-align: left; }
         .activity-count-row { margin: 12px 0; font-size: 9px; }
-        .review-button { min-height: 43px; border-radius: 8px; font-size: 11px; }
+        .activity-estimate-summary { gap:7px; margin-bottom:8px; padding:9px; border-radius:8px; }
+        .activity-estimate-summary span { font-size:8px; }
+        .activity-estimate-summary strong { margin-top:3px; font-size:11px; }
+        .activity-estimate-summary small { font-size:7px; }
+        .activity-submit-actions { grid-template-columns:1fr; gap:7px; }
+        .review-button, .budget-button { min-height:39px; border-radius:8px; font-size:9px; }
     }
 </style>
 @endpush
@@ -175,8 +187,9 @@
                         ->implode(', ');
                     $placeSearch = Str::lower($place->name.' '.$placeLocation.' '.$place->category.' '.$place->summary);
                     $isSelected = in_array($place->slug, $selectedActivities, true);
+                    $placeVisitEstimate = $place->estimatedVisitExpense();
                 @endphp
-                <article class="activity-card {{ $isSelected ? 'is-open' : '' }}" data-category="{{ Str::slug($place->category) }}" data-search="{{ $placeSearch }}">
+                <article class="activity-card {{ $isSelected ? 'is-open' : '' }}" data-category="{{ Str::slug($place->category) }}" data-search="{{ $placeSearch }}" data-visit-estimate-min="{{ $placeVisitEstimate['min'] }}" data-visit-estimate-max="{{ $placeVisitEstimate['max'] }}">
                     <label class="place-choice">
                         <input class="place-choice-input" type="checkbox" name="activities[]" value="{{ $place->slug }}" @checked($isSelected)>
                         @if ($place->image_url)
@@ -189,7 +202,7 @@
                         <p class="place-activity-intro">Choose one or more. Estimated cost is per person and may vary.</p>
                         @foreach ($place->suggestedActivities() as $activityOption)
                             <label class="place-activity-option">
-                                <input class="place-activity-choice" type="checkbox" data-activity-key="{{ $activityOption['key'] }}" @checked(in_array($activityOption['key'], $selectedPlaceActivitySchedule[$place->slug] ?? [], true))>
+                                <input class="place-activity-choice" type="checkbox" data-activity-key="{{ $activityOption['key'] }}" data-estimate-min="{{ $activityOption['estimate_min'] }}" data-estimate-max="{{ $activityOption['estimate_max'] }}" @checked(in_array($activityOption['key'], $selectedPlaceActivitySchedule[$place->slug] ?? [], true))>
                                 <span data-activity-type="{{ Str::slug($activityOption['type']) }}"><strong>{{ $activityOption['name'] }}</strong><small>{{ $activityOption['type'] }} · Estimate: {{ $activityOption['estimate'] }}</small></span>
                             </label>
                         @endforeach
@@ -203,7 +216,14 @@
         @endif
 
         <div class="activity-count-row"><span id="count-label">{{ count($selectedActivities) }} places added</span><span id="selected-date-label">{{ \Carbon\Carbon::parse($selectedDate)->format('l, d F') }}</span></div>
-        <button class="review-button" type="submit"><span aria-hidden="true">➜</span> Review itinerary</button>
+        <div class="activity-estimate-summary" aria-live="polite">
+            <div><span>Estimated for selected activities today · per person</span><strong id="daily-estimate">PHP 0–0</strong><small id="group-estimate">Group estimate for {{ $trip['travelers'] }} travelers: PHP 0–0</small></div>
+            <span id="estimate-hint">Choose a place or activity to see its estimate.</span>
+        </div>
+        <div class="activity-submit-actions">
+            <button class="review-button" type="submit" name="next" value="review"><span aria-hidden="true">➜</span> Review itinerary</button>
+            <button class="budget-button" type="submit" name="next" value="budget"><span aria-hidden="true">▣</span> Save and view Budget &amp; Expenses</button>
+        </div>
     </form>
 </section>
 @endsection
@@ -222,6 +242,9 @@
     const selectedCount = document.getElementById('selected-count');
     const countLabel = document.getElementById('count-label');
     const selectedDateLabel = document.getElementById('selected-date-label');
+    const dailyEstimateLabel = document.getElementById('daily-estimate');
+    const groupEstimateLabel = document.getElementById('group-estimate');
+    const estimateHint = document.getElementById('estimate-hint');
     const emptyActivityMessage = document.getElementById('activity-empty');
     let activeFilter = 'all';
     let activeDate = activityDateInput.value;
@@ -233,6 +256,37 @@
         const selectedActivitiesForDay = document.querySelectorAll('.place-activity-choice:checked').length;
         selectedCount.textContent = `${selectedCountForDay} places selected`;
         countLabel.textContent = `${selectedCountForDay} places · ${selectedActivitiesForDay} activities chosen`;
+    }
+
+    function updateActivityEstimate() {
+        let estimatedMin = 0;
+        let estimatedMax = 0;
+        let selectedPlaces = 0;
+
+        activityCards.forEach((card) => {
+            if (!card.querySelector('.place-choice-input').checked) {
+                return;
+            }
+
+            selectedPlaces++;
+            const selectedActivities = [...card.querySelectorAll('.place-activity-choice:checked')];
+
+            if (selectedActivities.length === 0) {
+                estimatedMin += Number(card.dataset.visitEstimateMin);
+                estimatedMax += Number(card.dataset.visitEstimateMax);
+                return;
+            }
+
+            selectedActivities.forEach((activityInput) => {
+                estimatedMin += Number(activityInput.dataset.estimateMin);
+                estimatedMax += Number(activityInput.dataset.estimateMax);
+            });
+        });
+
+        const travelers = {{ (int) $trip['travelers'] }};
+        dailyEstimateLabel.textContent = `PHP ${estimatedMin.toLocaleString('en-PH')}–${estimatedMax.toLocaleString('en-PH')}`;
+        groupEstimateLabel.textContent = `Group estimate for ${travelers} travelers: PHP ${(estimatedMin * travelers).toLocaleString('en-PH')}–${(estimatedMax * travelers).toLocaleString('en-PH')}`;
+        estimateHint.textContent = selectedPlaces ? `${selectedPlaces} selected place${selectedPlaces === 1 ? '' : 's'} · rough estimates only` : 'Choose a place or activity to see its estimate.';
     }
 
     function setPlaceActivitiesOpen(card, isOpen) {
@@ -266,6 +320,7 @@
         activityScheduleInput.value = JSON.stringify(activitySchedule);
         placeActivityScheduleInput.value = JSON.stringify(placeActivitySchedule);
         updateActivityCount();
+        updateActivityEstimate();
     }
 
     function showDateSelections(date) {
@@ -288,6 +343,7 @@
         const selectedDate = new Date(`${date}T00:00:00`);
         selectedDateLabel.textContent = new Intl.DateTimeFormat('en', { weekday: 'long', day: '2-digit', month: 'long' }).format(selectedDate);
         updateActivityCount();
+        updateActivityEstimate();
     }
 
     function filterActivities() {
@@ -361,5 +417,6 @@
     document.getElementById('activity-form').addEventListener('submit', saveActiveDateSelections);
     filterActivities();
     updateActivityCount();
+    updateActivityEstimate();
 </script>
 @endpush

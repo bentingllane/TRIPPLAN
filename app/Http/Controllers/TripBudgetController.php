@@ -48,8 +48,22 @@ class TripBudgetController extends Controller
                         }
 
                         $suggestions = collect($place->suggestedActivities())->keyBy('key');
+                        $selectedActivityKeys = $placeActivitySchedule[$date][$slug] ?? [];
 
-                        return collect($placeActivitySchedule[$date][$slug] ?? [])
+                        if ($selectedActivityKeys === []) {
+                            $visitEstimate = $place->estimatedVisitExpense();
+
+                            return [[
+                                'place' => $place->name,
+                                'activity' => 'Visit '.$place->name,
+                                'type' => 'Place visit',
+                                'date' => $date,
+                                'estimate_min' => $visitEstimate['min'],
+                                'estimate_max' => $visitEstimate['max'],
+                            ]];
+                        }
+
+                        return collect($selectedActivityKeys)
                             ->map(function (string $activityKey) use ($suggestions, $place, $date): ?array {
                                 $suggestion = $suggestions->get($activityKey);
 

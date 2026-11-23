@@ -240,6 +240,7 @@ class TripController extends Controller
             'activity_schedule' => ['required', 'json', 'max:25000'],
             'place_activity_schedule' => ['nullable', 'json', 'max:50000'],
             'activity_date' => ['required', 'date', 'after_or_equal:'.$request->session()->get('trip_draft.start_date'), 'before_or_equal:'.$request->session()->get('trip_draft.end_date')],
+            'next' => ['nullable', Rule::in(['review', 'budget'])],
         ]);
 
         $tripDraft = $request->session()->get('trip_draft', []);
@@ -343,6 +344,10 @@ class TripController extends Controller
         }
 
         $request->session()->put('trip_record_id', $trip->id);
+
+        if (($validated['next'] ?? 'review') === 'budget') {
+            return redirect()->route('trips.budget', $trip);
+        }
 
         return redirect()->route('trips.review');
     }
