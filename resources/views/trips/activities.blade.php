@@ -28,22 +28,35 @@
     .activity-filters { display: flex; flex-wrap: wrap; gap: 9px; }
     .activity-filter { padding: 10px 17px; border: 1px solid #dfe7ee; border-radius: 999px; color: #6a7e92; background: white; font: inherit; font-size: 13px; cursor: pointer; }
     .activity-filter.is-active { border-color: #0879df; color: white; background: #0879df; }
+    .activity-type-filter { display:flex; align-items:center; gap:10px; margin:0 0 16px; color:#718096; font-size:12px; }
+    .activity-type-filter select { min-height:39px; padding:0 12px; border:1px solid #dfe7ee; border-radius:9px; color:#526579; background:white; font:inherit; }
     .map-link { color: #0879df; text-decoration: none; font-size: 14px; font-weight: 700; }
     .activity-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
     .activity-section-heading h2 { margin: 0; font-size: 25px; }
     .activity-section-heading span { color: #7b8794; font-size: 13px; }
     .activity-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-    .activity-card { position: relative; display: flex; min-height: 165px; overflow: hidden; border: 2px solid transparent; border-radius: 15px; background: white; box-shadow: 0 5px 18px rgba(24,52,79,.055); cursor: pointer; }
-    .activity-card:has(input:checked) { border-color: #c6eadc; }
+    .activity-card { overflow: hidden; border: 2px solid transparent; border-radius: 15px; background: white; box-shadow: 0 5px 18px rgba(24,52,79,.055); }
+    .activity-card:has(.place-choice input:checked) { border-color: #c6eadc; }
     .activity-card[hidden] { display: none; }
-    .activity-card input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .activity-card img { width: 155px; min-height: 100%; object-fit: cover; }
-    .activity-copy { flex: 1; align-self: center; padding: 17px 18px; }
+    .place-choice { display: flex; min-height: 155px; align-items: center; gap: 15px; padding: 12px; cursor: pointer; }
+    .place-choice input { width: 20px; height: 20px; flex: none; accent-color: #0879df; }
+    .place-choice img { width: 130px; height: 125px; flex: none; border-radius: 10px; object-fit: cover; }
+    .activity-copy { flex: 1; align-self: center; padding: 10px 4px; }
     .activity-copy h3 { margin: 0 28px 7px 0; font-size: 16px; }
     .activity-meta { margin: 0 0 8px; color: #7b8794; font-size: 12px; }
     .activity-price { margin: 0; color: #0879df; font-size: 13px; font-weight: 700; }
-    .activity-check { position: absolute; top: 50%; right: 16px; display: grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; color: #087b60; background: #e4f5ed; font-size: 15px; transform: translateY(-50%); }
-    .activity-card input:not(:checked) ~ .activity-check { color: #0879df; background: #e8f4ff; }
+    .activity-price { color: #0879df; font-size: 12px; font-weight: 700; }
+    .place-activity-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 12px 16px; border: 0; border-top: 1px solid #edf1f4; color: #0879df; background: #f7fbff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .place-activity-toggle span { font-size: 18px; }
+    .place-activity-options { padding: 13px 16px 16px; border-top: 1px solid #edf1f4; }
+    .place-activity-options[hidden] { display: none; }
+    .place-activity-intro { margin: 0 0 9px; color: #718096; font-size: 12px; }
+    .place-activity-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid #edf1f4; cursor: pointer; }
+    .place-activity-option[hidden] { display:none; }
+    .place-activity-option input { width: 18px; height: 18px; flex: none; margin-top: 2px; accent-color: #0879df; }
+    .place-activity-option span { display: flex; flex: 1; align-items: flex-start; justify-content: space-between; gap: 14px; }
+    .place-activity-option strong { color: #17324d; font-size: 13px; }
+    .place-activity-option small { color: #0879df; font-size: 11px; font-weight: 700; text-align: right; }
     .activity-count-row { display: flex; justify-content: space-between; gap: 10px; margin: 17px 0 18px; color: #213e59; font-size: 13px; font-weight: 700; }
     .activity-count-row span:last-child { color: #8190a0; font-weight: 400; }
     .activity-error, .activity-empty { display: none; padding: 12px 15px; border-radius: 10px; color: #9f2637; background: #fff0f1; font-size: 13px; }
@@ -68,18 +81,28 @@
         .activity-filter-row { align-items: flex-start; margin: 10px 0 16px; }
         .activity-filters { gap: 5px; }
         .activity-filter { padding: 7px 10px; font-size: 9px; }
+        .activity-type-filter { gap:6px; margin-bottom:9px; font-size:8px; }
+        .activity-type-filter select { min-height:30px; padding:0 8px; border-radius:7px; font-size:8px; }
         .map-link { font-size: 9px; white-space: nowrap; }
         .activity-section-heading { margin-bottom: 9px; }
         .activity-section-heading h2 { font-size: 16px; }
         .activity-section-heading span { font-size: 9px; }
         .activity-grid { grid-template-columns: 1fr; gap: 8px; }
-        .activity-card { min-height: 91px; border-radius: 11px; }
-        .activity-card img { width: 66px; }
-        .activity-copy { padding: 9px 10px; }
+        .activity-card { border-radius: 11px; }
+        .place-choice { min-height: 81px; gap: 8px; padding: 7px; }
+        .place-choice input { width: 16px; height: 16px; }
+        .place-choice img { width: 58px; height: 62px; border-radius: 7px; }
+        .activity-copy { padding: 7px 4px; }
         .activity-copy h3 { margin: 0 22px 4px 0; font-size: 10px; }
         .activity-meta { margin-bottom: 4px; font-size: 8px; }
-        .activity-price { font-size: 9px; }
-        .activity-check { right: 8px; width: 21px; height: 21px; font-size: 11px; }
+        .activity-price { font-size: 8px; }
+        .place-activity-toggle { padding: 8px 10px; font-size: 9px; }
+        .place-activity-options { padding: 8px 10px; }
+        .place-activity-intro { margin-bottom: 5px; font-size: 8px; }
+        .place-activity-option { gap: 7px; padding: 7px 0; }
+        .place-activity-option input { width: 14px; height: 14px; }
+        .place-activity-option span { flex-direction: column; gap: 3px; }
+        .place-activity-option strong, .place-activity-option small { font-size: 8px; text-align: left; }
         .activity-count-row { margin: 12px 0; font-size: 9px; }
         .review-button { min-height: 43px; border-radius: 8px; font-size: 11px; }
     }
@@ -105,6 +128,7 @@
         @csrf
         <input type="hidden" name="activity_date" id="activity-date" value="{{ $selectedDate }}">
         <input type="hidden" name="activity_schedule" id="activity-schedule" value="{{ json_encode($activitySchedule) }}">
+        <input type="hidden" name="place_activity_schedule" id="place-activity-schedule" value="{{ json_encode($placeActivitySchedule) }}">
         <label class="activities-search" id="activities-search"><input type="search" id="activity-search-input" placeholder="Search activities" aria-label="Search activities"></label>
 
         <div class="date-strip" id="date-strip">
@@ -126,9 +150,20 @@
             <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query={{ urlencode($trip['destination']) }}" target="_blank" rel="noopener noreferrer">Map view</a>
         </div>
 
+        <label class="activity-type-filter" for="activity-type-filter">Filter activity ideas
+            <select id="activity-type-filter">
+                <option value="all">All types</option>
+                <option value="relaxing">Relaxing</option>
+                <option value="adventure">Adventure</option>
+                <option value="food-trip">Food trip</option>
+                <option value="culture">Culture</option>
+                <option value="nature">Nature</option>
+            </select>
+        </label>
+
         <div class="activity-section-heading">
             <h2>Places near your destination</h2>
-            <span id="selected-count">{{ count($selectedActivities) }} places added</span>
+                <span id="selected-count">{{ count($selectedActivities) }} places selected</span>
         </div>
 
         <div class="activity-grid" id="activity-grid">
@@ -141,14 +176,25 @@
                     $placeSearch = Str::lower($place->name.' '.$placeLocation.' '.$place->category.' '.$place->summary);
                     $isSelected = in_array($place->slug, $selectedActivities, true);
                 @endphp
-                <label class="activity-card" data-category="{{ Str::slug($place->category) }}" data-search="{{ $placeSearch }}">
-                    <input type="checkbox" name="activities[]" value="{{ $place->slug }}" @checked($isSelected)>
-                    @if ($place->image_url)
-                        <img src="{{ $place->image_url }}" alt="{{ $place->name }} in {{ $placeLocation }}" loading="lazy">
-                    @endif
-                    <div class="activity-copy"><h3>{{ $place->name }}</h3><p class="activity-meta">{{ $place->category }}{{ $placeLocation !== '' ? ' / '.$placeLocation : '' }}</p><p class="activity-price">Add to this day</p></div>
-                    <span class="activity-check" aria-hidden="true">@if ($isSelected)&#10003;@else&#43;@endif</span>
-                </label>
+                <article class="activity-card {{ $isSelected ? 'is-open' : '' }}" data-category="{{ Str::slug($place->category) }}" data-search="{{ $placeSearch }}">
+                    <label class="place-choice">
+                        <input class="place-choice-input" type="checkbox" name="activities[]" value="{{ $place->slug }}" @checked($isSelected)>
+                        @if ($place->image_url)
+                            <img src="{{ $place->image_url }}" alt="{{ $place->name }} in {{ $placeLocation }}" loading="lazy">
+                        @endif
+                        <div class="activity-copy"><h3>{{ $place->name }}</h3><p class="activity-meta">{{ $place->category }}{{ $placeLocation !== '' ? ' / '.$placeLocation : '' }}</p><p class="activity-price">Select this place, then choose activities below</p></div>
+                    </label>
+                    <button class="place-activity-toggle" type="button" aria-expanded="{{ $isSelected ? 'true' : 'false' }}"><span>Choose activities at {{ $place->name }}</span><span aria-hidden="true">{{ $isSelected ? '−' : '+' }}</span></button>
+                    <div class="place-activity-options" @unless ($isSelected) hidden @endunless>
+                        <p class="place-activity-intro">Choose one or more. Estimated cost is per person and may vary.</p>
+                        @foreach ($place->suggestedActivities() as $activityOption)
+                            <label class="place-activity-option">
+                                <input class="place-activity-choice" type="checkbox" data-activity-key="{{ $activityOption['key'] }}" @checked(in_array($activityOption['key'], $selectedPlaceActivitySchedule[$place->slug] ?? [], true))>
+                                <span data-activity-type="{{ Str::slug($activityOption['type']) }}"><strong>{{ $activityOption['name'] }}</strong><small>{{ $activityOption['type'] }} · Estimate: {{ $activityOption['estimate'] }}</small></span>
+                            </label>
+                        @endforeach
+                    </div>
+                </article>
             @endforeach
         </div>
         <p class="activity-empty" id="activity-empty">No places match this filter.</p>
@@ -168,9 +214,11 @@
     const filterButtons = [...document.querySelectorAll('.activity-filter')];
     const dateButtons = [...document.querySelectorAll('.day-button')];
     const activitySearchInput = document.getElementById('activity-search-input');
+    const activityTypeFilter = document.getElementById('activity-type-filter');
     const activitySearch = document.getElementById('activities-search');
     const activityDateInput = document.getElementById('activity-date');
     const activityScheduleInput = document.getElementById('activity-schedule');
+    const placeActivityScheduleInput = document.getElementById('place-activity-schedule');
     const selectedCount = document.getElementById('selected-count');
     const countLabel = document.getElementById('count-label');
     const selectedDateLabel = document.getElementById('selected-date-label');
@@ -178,19 +226,45 @@
     let activeFilter = 'all';
     let activeDate = activityDateInput.value;
     let activitySchedule = JSON.parse(activityScheduleInput.value || '{}');
+    let placeActivitySchedule = JSON.parse(placeActivityScheduleInput.value || '{}');
 
     function updateActivityCount() {
-        const selectedCountForDay = document.querySelectorAll('.activity-card input:checked').length;
-        selectedCount.textContent = `${selectedCountForDay} places added`;
-        countLabel.textContent = `${selectedCountForDay} places added`;
+        const selectedCountForDay = document.querySelectorAll('.place-choice-input:checked').length;
+        const selectedActivitiesForDay = document.querySelectorAll('.place-activity-choice:checked').length;
+        selectedCount.textContent = `${selectedCountForDay} places selected`;
+        countLabel.textContent = `${selectedCountForDay} places · ${selectedActivitiesForDay} activities chosen`;
+    }
+
+    function setPlaceActivitiesOpen(card, isOpen) {
+        const options = card.querySelector('.place-activity-options');
+        const toggle = card.querySelector('.place-activity-toggle');
+
+        options.hidden = !isOpen;
+        toggle.setAttribute('aria-expanded', String(isOpen));
+        toggle.lastElementChild.textContent = isOpen ? '−' : '+';
+        card.classList.toggle('is-open', isOpen);
     }
 
     function saveActiveDateSelections() {
-        activitySchedule[activeDate] = activityCards
-            .map((card) => card.querySelector('input'))
-            .filter((checkbox) => checkbox.checked)
-            .map((checkbox) => checkbox.value);
+        const selectedPlaceSlugs = [];
+        const selectedActivityKeysByPlace = {};
+
+        activityCards.forEach((card) => {
+            const placeInput = card.querySelector('.place-choice-input');
+
+            if (!placeInput.checked) {
+                return;
+            }
+
+            selectedPlaceSlugs.push(placeInput.value);
+            selectedActivityKeysByPlace[placeInput.value] = [...card.querySelectorAll('.place-activity-choice:checked')]
+                .map((activityInput) => activityInput.dataset.activityKey);
+        });
+
+        activitySchedule[activeDate] = selectedPlaceSlugs;
+        placeActivitySchedule[activeDate] = selectedActivityKeysByPlace;
         activityScheduleInput.value = JSON.stringify(activitySchedule);
+        placeActivityScheduleInput.value = JSON.stringify(placeActivitySchedule);
         updateActivityCount();
     }
 
@@ -198,9 +272,17 @@
         activeDate = date;
         activityDateInput.value = date;
         const selected = new Set(activitySchedule[date] || []);
+        const selectedActivities = placeActivitySchedule[date] || {};
 
         activityCards.forEach((card) => {
-            card.querySelector('input').checked = selected.has(card.querySelector('input').value);
+            const placeInput = card.querySelector('.place-choice-input');
+            const isPlaceSelected = selected.has(placeInput.value);
+
+            placeInput.checked = isPlaceSelected;
+            card.querySelectorAll('.place-activity-choice').forEach((activityInput) => {
+                activityInput.checked = (selectedActivities[placeInput.value] || []).includes(activityInput.dataset.activityKey);
+            });
+            setPlaceActivitiesOpen(card, isPlaceSelected);
         });
 
         const selectedDate = new Date(`${date}T00:00:00`);
@@ -210,11 +292,17 @@
 
     function filterActivities() {
         const query = activitySearchInput.value.trim().toLowerCase();
+        const activityType = activityTypeFilter.value;
         let visible = 0;
 
         activityCards.forEach((card) => {
             const matchesCategory = activeFilter === 'all' || card.dataset.category === activeFilter;
             const matchesSearch = !query || card.dataset.search.includes(query) || card.innerText.toLowerCase().includes(query);
+
+            card.querySelectorAll('.place-activity-option').forEach((option) => {
+                option.hidden = activityType !== 'all' && option.querySelector('[data-activity-type]').dataset.activityType !== activityType;
+            });
+
             card.hidden = !matchesCategory || !matchesSearch;
             visible += card.hidden ? 0 : 1;
         });
@@ -222,13 +310,40 @@
         emptyActivityMessage.style.display = visible ? 'none' : 'block';
     }
 
-    activityCards.forEach((card) => card.querySelector('input').addEventListener('change', saveActiveDateSelections));
+    activityCards.forEach((card) => {
+        const placeInput = card.querySelector('.place-choice-input');
+        const toggle = card.querySelector('.place-activity-toggle');
+
+        placeInput.addEventListener('change', () => {
+            setPlaceActivitiesOpen(card, placeInput.checked);
+            saveActiveDateSelections();
+        });
+
+        toggle.addEventListener('click', () => {
+            if (!placeInput.checked) {
+                placeInput.checked = true;
+            }
+
+            setPlaceActivitiesOpen(card, toggle.getAttribute('aria-expanded') !== 'true');
+            saveActiveDateSelections();
+        });
+
+        card.querySelectorAll('.place-activity-choice').forEach((activityInput) => activityInput.addEventListener('change', () => {
+            if (activityInput.checked && !placeInput.checked) {
+                placeInput.checked = true;
+                setPlaceActivitiesOpen(card, true);
+            }
+
+            saveActiveDateSelections();
+        }));
+    });
     filterButtons.forEach((button) => button.addEventListener('click', () => {
         activeFilter = button.dataset.filter;
         filterButtons.forEach((filterButton) => filterButton.classList.toggle('is-active', filterButton === button));
         filterActivities();
     }));
     activitySearchInput.addEventListener('input', filterActivities);
+    activityTypeFilter.addEventListener('change', filterActivities);
 
     document.getElementById('search-toggle').addEventListener('click', () => {
         activitySearch.classList.toggle('is-open');

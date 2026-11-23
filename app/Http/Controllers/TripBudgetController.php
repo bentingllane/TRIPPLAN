@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\TouristDestination;
 use App\Models\Trip;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,53 @@ class TripBudgetController extends Controller
         );
         $totalSpent = $expenses->sum('amount');
         $budget = $trip->group_budget;
+        $activitySchedule = $trip->activity_schedule ?? [];
+        $placeActivitySchedule = $trip->place_activity_schedule ?? [];
+        $scheduledPlaceSlugs = collect($activitySchedule)->flatten()->filter('is_string')->unique();
+        $scheduledPlaces = TouristDestination::query()
+            ->whereIn('slug', $scheduledPlaceSlugs)
+            ->get(['slug', 'name', 'category', 'activities'])
+            ->keyBy('slug');
+        $plannedActivities = collect($activitySchedule)
+            ->flatMap(function (array $placeSlugs, string $date) use ($placeActivitySchedule, $scheduledPlaces): array {
+                return collect($placeSlugs)
+                    ->flatMap(function (string $slug) use ($placeActivitySchedule, $scheduledPlaces, $date): array {
+                        $place = $scheduledPlaces->get($slug);
+
+                        if (! $place instanceof TouristDestination) {
+                            return [];
+                        }
+
+                        $suggestions = collect($place->suggestedActivities())->keyBy('key');
+
+                        return collect($placeActivitySchedule[$date][$slug] ?? [])
+                            ->map(function (string $activityKey) use ($suggestions, $place, $date): ?array {
+                                $suggestion = $suggestions->get($activityKey);
+
+                                if (! is_array($suggestion)) {
+                                    return null;
+                                }
+
+                                return [
+                                    'place' => $place->name,
+                                    'activity' => $suggestion['name'],
+                                    'type' => $suggestion['type'],
+                                    'date' => $date,
+                                    'estimate_min' => $suggestion['estimate_min'],
+                                    'estimate_max' => $suggestion['estimate_max'],
+                                ];
+                            })
+                            ->filter()
+                            ->values()
+                            ->all();
+                    })
+                    ->all();
+            })
+            ->values();
+        $estimatedPerPersonMin = $plannedActivities->sum('estimate_min');
+        $estimatedPerPersonMax = $plannedActivities->sum('estimate_max');
+        $estimatedGroupMin = $estimatedPerPersonMin * $trip->travelers;
+        $estimatedGroupMax = $estimatedPerPersonMax * $trip->travelers;
 
         return view('trips.budget', [
             'trip' => $trip,
@@ -36,6 +84,14 @@ class TripBudgetController extends Controller
             'amountLeft' => max(0, $budget - $totalSpent),
             'percentUsed' => $budget > 0 ? min(100, (int) round($totalSpent / $budget * 100)) : 0,
             'perTraveler' => $trip->travelers > 0 ? (int) round($totalSpent / $trip->travelers) : 0,
+            'plannedActivities' => $plannedActivities,
+            'estimatedPerPersonMin' => $estimatedPerPersonMin,
+            'estimatedPerPersonMax' => $estimatedPerPersonMax,
+            'estimatedGroupMin' => $estimatedGroupMin,
+            'estimatedGroupMax' => $estimatedGroupMax,
+            'forecastTotalMin' => $totalSpent + $estimatedGroupMin,
+            'forecastTotalMax' => $totalSpent + $estimatedGroupMax,
+            'forecastBudgetLeft' => max(0, $budget - ($totalSpent + $estimatedGroupMax)),
         ]);
     }
 

@@ -25,6 +25,23 @@
     .category-icon { display:block; margin-bottom:9px; color:#0879df; font-size:19px; }
     .category-label { display:block; margin-bottom:5px; color:#8190a0; font-size:12px; }
     .category-total strong { font-size:15px; }
+    .planned-estimates { margin-bottom:24px; padding:20px; border:1px solid #dcebf8; border-radius:16px; background:#f5faff; }
+    .planned-estimates-header { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:15px; }
+    .planned-estimates-header h2 { margin:0 0 5px; font-size:19px; }
+    .planned-estimates-header p { margin:0; color:#8190a0; font-size:12px; }
+    .planned-total { color:#0879df; font-size:20px; font-weight:800; text-align:right; white-space:nowrap; }
+    .planned-total small { display:block; margin-top:4px; color:#718096; font-size:11px; font-weight:500; }
+    .planned-forecast { display:flex; justify-content:space-between; gap:14px; margin-bottom:13px; padding:11px 13px; border-radius:9px; color:#526579; background:#e8f3ff; font-size:12px; }
+    .planned-forecast strong { color:#17324d; }
+    .planned-activity-filter { min-height:38px; margin-bottom:10px; padding:0 11px; border:1px solid #dfe7ee; border-radius:8px; background:white; color:#526579; font:inherit; font-size:12px; }
+    .planned-activity-list { display:grid; gap:6px; }
+    .planned-activity-row { display:flex; justify-content:space-between; gap:14px; padding:11px 12px; border:1px solid #e8eef3; border-radius:10px; background:white; }
+    .planned-activity-row[hidden] { display:none; }
+    .planned-activity-row strong { display:block; margin-bottom:4px; font-size:13px; }
+    .planned-activity-meta { color:#8190a0; font-size:11px; }
+    .planned-activity-cost { align-self:center; color:#0879df; font-size:12px; font-weight:700; white-space:nowrap; }
+    .planned-activity-empty { padding:12px; border:1px dashed #d6e1ea; border-radius:9px; color:#718096; background:white; font-size:12px; }
+    .planned-estimate-note { margin:10px 0 0; color:#8190a0; font-size:10px; line-height:1.5; }
     .section-heading { display:flex; align-items:center; justify-content:space-between; gap:15px; margin-bottom:12px; }
     .section-heading h2 { margin:0; font-size:22px; }
     .section-heading button { border:0; color:#0879df; background:none; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
@@ -80,6 +97,21 @@
         .category-icon { margin-bottom:4px; font-size:14px; }
         .category-label { margin-bottom:3px; font-size:7px; }
         .category-total strong { font-size:9px; }
+        .planned-estimates { margin-bottom:16px; padding:11px; border-radius:11px; }
+        .planned-estimates-header { gap:8px; margin-bottom:9px; }
+        .planned-estimates-header h2 { font-size:12px; }
+        .planned-estimates-header p { font-size:8px; }
+        .planned-total { font-size:12px; }
+        .planned-total small { font-size:7px; }
+        .planned-forecast { gap:7px; margin-bottom:8px; padding:8px; font-size:8px; }
+        .planned-activity-filter { min-height:30px; margin-bottom:7px; font-size:8px; }
+        .planned-activity-list { gap:4px; }
+        .planned-activity-row { gap:7px; padding:8px; border-radius:8px; }
+        .planned-activity-row strong { margin-bottom:3px; font-size:8px; }
+        .planned-activity-meta { font-size:7px; }
+        .planned-activity-cost { font-size:8px; }
+        .planned-activity-empty { padding:9px; font-size:8px; }
+        .planned-estimate-note { font-size:7px; }
         .section-heading { margin-bottom:8px; }
         .section-heading h2 { font-size:14px; }
         .section-heading button { font-size:9px; }
@@ -123,10 +155,39 @@
     @endif
 
     <section class="budget-overview" aria-label="Budget summary">
-        <p class="overview-label">Total spent &middot; PHP</p>
+        <p class="overview-label">Actual total spent &middot; PHP</p>
         <div class="total-line"><strong>PHP {{ number_format($totalSpent) }}</strong><span>of PHP {{ number_format($trip->group_budget) }}</span></div>
         <div class="budget-track"><div class="budget-progress" style="width:{{ $percentUsed }}%"></div></div>
         <div class="budget-remaining"><strong>PHP {{ number_format($amountLeft) }} left</strong><span>{{ $percentUsed }}% of budget used</span></div>
+    </section>
+
+    <section class="planned-estimates" aria-label="Estimated cost for selected activities">
+        <div class="planned-estimates-header">
+            <div><h2>Planned activity estimates</h2><p>Based on the activities you selected</p></div>
+            <div class="planned-total">PHP {{ number_format($estimatedGroupMin) }}–{{ number_format($estimatedGroupMax) }}<small>Group estimate · {{ $trip->travelers }} travelers</small></div>
+        </div>
+        <p class="planned-estimate-note" style="margin-top:0;margin-bottom:12px">Per person: PHP {{ number_format($estimatedPerPersonMin) }}–{{ number_format($estimatedPerPersonMax) }}. Estimated costs are separate from actual expenses recorded below.</p>
+        <div class="planned-forecast"><span>Actual spent + planned estimates: <strong>PHP {{ number_format($forecastTotalMin) }}–{{ number_format($forecastTotalMax) }}</strong></span><span>Budget left after estimate: <strong>PHP {{ number_format($forecastBudgetLeft) }}</strong></span></div>
+        @if ($plannedActivities->isNotEmpty())
+            <label for="planned-activity-filter" class="sr-only">Filter planned activities by type</label>
+            <select id="planned-activity-filter" class="planned-activity-filter">
+                <option value="all">All activity types</option>
+                @foreach ($plannedActivities->pluck('type')->unique()->sort()->values() as $activityType)
+                    <option value="{{ Str::slug($activityType) }}">{{ $activityType }}</option>
+                @endforeach
+            </select>
+            <div class="planned-activity-list" id="planned-activity-list">
+                @foreach ($plannedActivities as $plannedActivity)
+                    <article class="planned-activity-row" data-activity-type="{{ Str::slug($plannedActivity['type']) }}">
+                        <div><strong>{{ $plannedActivity['activity'] }}</strong><span class="planned-activity-meta">{{ $plannedActivity['place'] }} · {{ \Carbon\Carbon::parse($plannedActivity['date'])->format('d M Y') }} · {{ $plannedActivity['type'] }}</span></div>
+                        <span class="planned-activity-cost">PHP {{ number_format($plannedActivity['estimate_min']) }}–{{ number_format($plannedActivity['estimate_max']) }} / person</span>
+                    </article>
+                @endforeach
+            </div>
+            <p class="planned-activity-empty" id="planned-activity-empty" hidden>No planned activities match this filter.</p>
+        @else
+            <p class="planned-activity-empty">Wala pay napiling activity. Balik sa itinerary ug pilia ang activities sa matag place aron makita ang estimated cost.</p>
+        @endif
     </section>
 
     <div class="category-totals">
@@ -177,6 +238,7 @@
 <script>
     const addExpenseForm = document.getElementById('add-expense-form');
     const categoryFilter = document.getElementById('category-filter');
+    const plannedActivityFilter = document.getElementById('planned-activity-filter');
 
     document.getElementById('add-expense-button').addEventListener('click', () => {
         addExpenseForm.classList.toggle('is-open');
@@ -192,6 +254,17 @@
         document.querySelectorAll('.expense-row').forEach((row) => {
             row.hidden = categoryFilter.value !== 'all' && row.dataset.category !== categoryFilter.value;
         });
+    });
+
+    plannedActivityFilter?.addEventListener('change', () => {
+        let visible = 0;
+
+        document.querySelectorAll('.planned-activity-row').forEach((row) => {
+            row.hidden = plannedActivityFilter.value !== 'all' && row.dataset.activityType !== plannedActivityFilter.value;
+            visible += row.hidden ? 0 : 1;
+        });
+
+        document.getElementById('planned-activity-empty').hidden = visible > 0;
     });
 
     document.getElementById('see-all-expenses').addEventListener('click', () => {

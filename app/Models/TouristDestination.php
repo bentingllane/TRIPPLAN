@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class TouristDestination extends Model
 {
@@ -79,5 +80,141 @@ class TouristDestination extends Model
             ['label' => 'Water or snacks', 'amount' => '₱30–₱150', 'optional' => true],
             ['label' => $isMuseumOrHeritageVisit ? 'Souvenir or donation' : 'Guide or activity', 'amount' => $isMuseumOrHeritageVisit ? '₱0–₱300' : '₱100–₱1,500+', 'optional' => true],
         ];
+    }
+
+    /**
+     * @return array<int, array{key: string, name: string, type: string, estimate: string, estimate_min: int, estimate_max: int}>
+     */
+    public function suggestedActivities(): array
+    {
+        $category = strtolower($this->category);
+
+        if ($this->slug === 'butuan-national-museum') {
+            $activityNames = ['Explore archaeology exhibits', 'Learn about Butuan history', 'Join a museum walkthrough'];
+        } elseif (is_array($this->activities) && $this->activities !== []) {
+            $activityNames = $this->activities;
+        } elseif (str_contains($category, 'museum')) {
+            $activityNames = ['Explore the museum exhibits', 'Join a guided museum tour', 'Browse the gift shop'];
+        } elseif (str_contains($category, 'beach') || str_contains($category, 'island')) {
+            $activityNames = ['Swim and relax by the beach', 'Go snorkeling', 'Join a boat or island-hopping tour'];
+        } elseif (str_contains($category, 'mountain') || str_contains($category, 'hiking')) {
+            $activityNames = ['Hike a scenic trail', 'Visit a viewpoint', 'Hire a local hiking guide'];
+        } elseif (str_contains($category, 'waterfall')) {
+            $activityNames = ['Visit the falls and take photos', 'Swim in the swimming area', 'Hire a local guide'];
+        } elseif (str_contains($category, 'cave')) {
+            $activityNames = ['Join a guided cave tour', 'Explore the cave formations', 'Take a nature walk nearby'];
+        } elseif (str_contains($category, 'marine') || str_contains($category, 'diving')) {
+            $activityNames = ['Go snorkeling', 'Join a boat tour', 'Try a guided dive'];
+        } elseif (str_contains($category, 'river') || str_contains($category, 'lake')) {
+            $activityNames = ['Take a boat ride', 'Enjoy the lakeside or riverside', 'Try a local outdoor activity'];
+        } elseif (str_contains($category, 'historical') || str_contains($category, 'heritage') || str_contains($category, 'church')) {
+            $activityNames = ['Explore the heritage site', 'Take a self-guided photo walk', 'Join a local guided tour'];
+        } else {
+            $activityNames = ['Explore the destination', 'Take a scenic photo walk', 'Try a local activity'];
+        }
+
+        $activityNames[] = 'Relax and enjoy the scenery';
+        $activityNames[] = 'Try local food nearby';
+
+        return collect($activityNames)
+            ->filter(fn (mixed $activityName): bool => is_string($activityName) && trim($activityName) !== '')
+            ->map(function (string $activityName): array {
+                $expenseEstimate = $this->estimateActivityExpense($activityName);
+
+                return [
+                    'key' => Str::slug($activityName),
+                    'name' => $activityName,
+                    'type' => $this->activityType($activityName),
+                    'estimate' => 'PHP '.number_format($expenseEstimate['min']).'–'.number_format($expenseEstimate['max']).' per person',
+                    'estimate_min' => $expenseEstimate['min'],
+                    'estimate_max' => $expenseEstimate['max'],
+                ];
+            })
+            ->unique('key')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array{min: int, max: int}
+     */
+    private function estimateActivityExpense(string $activityName): array
+    {
+        $activity = strtolower($activityName);
+        $category = strtolower($this->category);
+
+        if (str_contains($activity, 'food') || str_contains($activity, 'eat') || str_contains($activity, 'meal') || str_contains($activity, 'market')) {
+            return ['min' => 100, 'max' => 500];
+        }
+
+        if ($this->slug === 'butuan-national-museum') {
+            return ['min' => 0, 'max' => 0];
+        }
+
+        if (str_contains($activity, 'island-hopping') || str_contains($activity, 'island hopping') || str_contains($activity, 'boat') || str_contains($activity, 'tour a')) {
+            return ['min' => 500, 'max' => 2500];
+        }
+
+        if (str_contains($activity, 'snorkel')) {
+            return ['min' => 300, 'max' => 800];
+        }
+
+        if (str_contains($activity, 'guide') || str_contains($activity, 'guided') || str_contains($activity, 'hike') || str_contains($activity, 'trek')) {
+            return ['min' => 200, 'max' => 1000];
+        }
+
+        if (str_contains($activity, 'kayak') || str_contains($activity, 'surf') || str_contains($activity, 'zipline') || str_contains($activity, 'dive')) {
+            return ['min' => 300, 'max' => 1500];
+        }
+
+        if (str_contains($activity, 'relax')) {
+            return ['min' => 0, 'max' => 300];
+        }
+
+        if (str_contains($category, 'museum') || str_contains($category, 'historical') || str_contains($category, 'heritage')) {
+            return ['min' => 0, 'max' => 300];
+        }
+
+        if (str_contains($activity, 'swim') || str_contains($activity, 'walk') || str_contains($activity, 'viewpoint') || str_contains($activity, 'photo') || str_contains($activity, 'visit')) {
+            return ['min' => 0, 'max' => 300];
+        }
+
+        if (str_contains($category, 'beach') || str_contains($category, 'island') || str_contains($category, 'marine')) {
+            return ['min' => 100, 'max' => 1500];
+        }
+
+        if (str_contains($category, 'mountain') || str_contains($category, 'cave') || str_contains($category, 'waterfall')) {
+            return ['min' => 100, 'max' => 1000];
+        }
+
+        return ['min' => 0, 'max' => 500];
+    }
+
+    private function activityType(string $activityName): string
+    {
+        $activity = strtolower($activityName);
+        $category = strtolower($this->category);
+
+        if (str_contains($activity, 'food') || str_contains($activity, 'eat') || str_contains($activity, 'meal') || str_contains($activity, 'market')) {
+            return 'Food trip';
+        }
+
+        if (str_contains($category, 'museum') || str_contains($category, 'historical') || str_contains($category, 'heritage') || str_contains($category, 'culture') || str_contains($category, 'church')) {
+            return 'Culture';
+        }
+
+        if (str_contains($activity, 'island-hopping') || str_contains($activity, 'island hopping') || str_contains($activity, 'boat') || str_contains($activity, 'snorkel') || str_contains($activity, 'hike') || str_contains($activity, 'trek') || str_contains($activity, 'dive') || str_contains($activity, 'guide') || str_contains($activity, 'guided') || str_contains($activity, 'kayak') || str_contains($activity, 'surf') || str_contains($activity, 'zipline') || str_contains($activity, 'adventure')) {
+            return 'Adventure';
+        }
+
+        if (str_contains($activity, 'relax') || str_contains($activity, 'swim') || str_contains($activity, 'sunset') || str_contains($activity, 'scenery') || str_contains($activity, 'photo walk')) {
+            return 'Relaxing';
+        }
+
+        if (str_contains($category, 'nature') || str_contains($category, 'river') || str_contains($category, 'lake') || str_contains($category, 'waterfall')) {
+            return 'Nature';
+        }
+
+        return 'Relaxing';
     }
 }

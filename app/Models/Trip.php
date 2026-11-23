@@ -19,6 +19,7 @@ class Trip extends Model
         'travel_style',
         'activities',
         'activity_schedule',
+        'place_activity_schedule',
         'activity_date',
         'share_token',
         'share_permission',
@@ -38,6 +39,7 @@ class Trip extends Model
             'group_budget' => 'integer',
             'activities' => 'array',
             'activity_schedule' => 'array',
+            'place_activity_schedule' => 'array',
             'share_enabled' => 'boolean',
         ];
     }

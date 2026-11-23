@@ -20,6 +20,11 @@
     .review-item strong { font-size:15px; }
     .activity-summary { display:flex; flex-wrap:wrap; gap:8px; margin-top:22px; }
     .activity-summary span { padding:9px 13px; border-radius:999px; color:#0879df; background:#e9f4ff; font-size:13px; }
+    .activity-estimate-list { display:grid; gap:9px; margin-top:20px; }
+    .activity-estimate { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 14px; border:1px solid #e7edf2; border-radius:10px; }
+    .activity-estimate span { color:#718096; font-size:12px; }
+    .activity-estimate strong { color:#0879df; font-size:13px; text-align:right; }
+    .activity-estimate-note { margin:10px 0 0; color:#8190a0; font-size:11px; line-height:1.5; }
     .review-actions { display:flex; justify-content:space-between; gap:14px; margin-top:22px; }
     .review-actions a, .review-actions button { display:inline-flex; align-items:center; justify-content:center; min-height:50px; padding:0 22px; border:0; border-radius:10px; text-decoration:none; font:inherit; font-weight:700; cursor:pointer; }
     .review-actions a { color:#526579; background:#e8eef3; }
@@ -39,6 +44,10 @@
         .review-item strong { font-size:11px; }
         .activity-summary { gap:6px; margin-top:16px; }
         .activity-summary span { padding:7px 9px; font-size:10px; }
+        .activity-estimate-list { gap:6px; margin-top:13px; }
+        .activity-estimate { gap:8px; padding:9px; }
+        .activity-estimate span, .activity-estimate strong { font-size:9px; }
+        .activity-estimate-note { font-size:8px; }
         .review-actions { margin-top:16px; }
         .review-actions a, .review-actions button { min-height:43px; padding:0 15px; border-radius:8px; font-size:11px; }
     }
@@ -70,6 +79,14 @@
                     <span>{{ $activity }}</span>
                 @endforeach
             </div>
+        @endif
+        @if (! empty($selectedPlaceActivities))
+            <div class="activity-estimate-list">
+                @foreach ($selectedPlaceActivities as $selectedActivity)
+                    <div class="activity-estimate"><span>{{ $selectedActivity['date'] }} · {{ $selectedActivity['place'] }}: {{ $selectedActivity['activity'] }}</span><strong>Estimate: {{ $selectedActivity['estimate'] }}</strong></div>
+                @endforeach
+            </div>
+            <p class="activity-estimate-note">These are rough per-person estimates. Actual prices vary by provider and date; confirm before booking.</p>
         @endif
     </section>
 
