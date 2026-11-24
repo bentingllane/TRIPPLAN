@@ -43,18 +43,35 @@ class TouristDestinationSeeder extends Seeder
             'tubbataha-reefs-natural-park' => 'Liveaboard packages required; prices vary by operator',
             'cagsawa-ruins' => 'About ₱50 adult; rates may change',
             'butuan-national-museum' => 'Free admission',
+            'national-museum-of-fine-arts' => 'Free admission; check visitor guidelines before group visits',
+            'bencab-museum' => 'Admission from PHP 200; confirm current rates with the museum',
+            'pinto-art-museum' => 'Admission fee applies; confirm current rates with the museum',
+            'the-farm-at-san-benito' => 'Spa and day-visit rates vary by treatment and package',
+            'nurture-wellness-village' => 'Spa and day-visit rates vary by treatment and package',
+            'luljettas-hanging-gardens-spa' => 'Day packages from about PHP 1,399; confirm current rates directly with the venue',
+            'magpupungko-rock-pools' => 'Local entrance and parking fees may apply; confirm locally',
+            'kalanggaman-island' => 'Environmental and boat fees vary; confirm with the local tourism office',
+            'fort-san-pedro' => 'Entrance fee may apply; check current rates locally',
+            'rizal-shrine-dapitan' => 'Check current visitor information with the NHCP museum',
+            'mount-ulap' => 'Registration, guide, and environmental fees vary by itinerary',
+            'mount-pinatubo' => 'Guided 4x4 and registration fees vary by operator',
+            'osmena-peak' => 'Local guide and environmental fees may apply; confirm locally',
         ];
 
         $regions = [
             'National Capital Region' => ['national-capital-region', [
+                ['National Museum of Fine Arts', null, 'Manila', 'Art Museums & Galleries', 'A national museum with galleries of Philippine paintings, sculpture, and visual art.', 'The National Museum of Fine Arts in Ermita, Manila presents works from the National Fine Arts Collection and is part of the National Museum of the Philippines.'],
                 ['Intramuros', null, 'Manila', 'Historical & Heritage', 'A historic walled district with Spanish-era landmarks and museums.', 'Intramuros is Manila’s historic walled city and home to heritage streets, churches, museums, and Fort Santiago.'],
                 ['Rizal Park', null, 'Manila', 'Historical & Heritage', 'A landmark urban park beside Manila Bay and the National Museum complex.', 'Rizal Park is a major civic and historical park in central Manila, named for national hero José Rizal.'],
                 ['National Museum of Natural History', null, 'Manila', 'Museums & Culture', 'A national museum presenting the Philippines’ natural history and biodiversity.', 'The National Museum of Natural History is part of the National Museum of the Philippines complex in Manila.'],
                 ['Binondo Chinatown', null, 'Manila', 'Cultural Attractions', 'A historic commercial district known for Filipino-Chinese heritage and food.', 'Binondo is Manila’s historic Chinatown and a long-standing center of Filipino-Chinese culture and commerce.'],
+                ['The Manila Hotel', null, 'Manila', 'Hotels & Resorts', 'A historic hotel beside Rizal Park and Manila Bay, with dining and city-stay options.', 'The Manila Hotel is a landmark hotel in Manila and a convenient base for exploring nearby Philippine history and culture.'],
                 ['Ayala Museum', null, 'Makati City', 'Museums & Culture', 'A museum featuring Philippine history, art, and cultural collections.', 'Ayala Museum is a privately operated museum in Makati with exhibitions on Philippine history, art, and culture.'],
                 ['Quezon Memorial Circle', null, 'Quezon City', 'Nature & Parks', 'A national park and memorial complex in the heart of Quezon City.', 'Quezon Memorial Circle is a public park surrounding the Quezon Memorial Shrine in Quezon City.'],
             ]],
             'Cordillera Administrative Region' => ['cordillera-administrative-region', [
+                ['Mount Ulap', 'Benguet', 'Itogon', 'Mountains & Hiking', 'A scenic Cordillera trek with grasslands, pine forest, and mountain viewpoints.', 'Mount Ulap is a popular hiking destination in Benguet. Follow current registration, guide, trail, and weather advisories before hiking.'],
+                ['BenCab Museum', 'Benguet', 'Tuba', 'Art Museums & Galleries', 'A Baguio-area art museum featuring Filipino contemporary art and Cordillera collections.', 'BenCab Museum is on Asin Road in Tuba, Benguet, with galleries for Filipino contemporary art and Cordillera culture. Check its official visitor information before traveling.'],
                 ['Kaparkan Falls', 'Abra', 'Tineg', 'Waterfalls', 'A multi-tiered limestone waterfall system in Abra.', 'Kaparkan Falls is a seasonal cascade of limestone terraces in the municipality of Tineg.'],
                 ['Lussok Cave and Underground River', 'Apayao', 'Luna', 'Caves', 'A cave and underground river destination in Apayao.', 'Lussok Cave and Underground River is among the natural cave attractions promoted in Apayao.'],
                 ['Mount Pulag', 'Benguet', 'Kabayan', 'Mountains & Hiking', 'A high mountain landscape and protected area in the Cordillera.', 'Mount Pulag is a protected mountain landscape in Benguet and a prominent highland destination.'],
@@ -77,6 +94,7 @@ class TouristDestinationSeeder extends Seeder
                 ['Aglipay Caves', 'Quirino', 'Aglipay', 'Caves', 'A cave system and nature attraction in Quirino Province.', 'Aglipay Caves are located in the municipality of Aglipay, Quirino.'],
             ]],
             'Central Luzon' => ['central-luzon', [
+                ['Mount Pinatubo', 'Zambales', 'Botolan', 'Mountains & Hiking', 'A volcanic landscape and crater-lake trek reached through guided local tours.', 'Mount Pinatubo is accessed through local tour operators and designated routes. Confirm current access, weather, and safety advisories before booking.'],
                 ['Ditumabo Mother Falls', 'Aurora', 'San Luis', 'Waterfalls', 'A major waterfall destination in Aurora’s forested interior.', 'Ditumabo Falls, also called Mother Falls, is located in San Luis, Aurora.'],
                 ['Mount Samat National Shrine', 'Bataan', 'Pilar', 'Historical & Heritage', 'A national shrine commemorating the Bataan campaign of World War II.', 'The Mount Samat National Shrine is located in Pilar, Bataan.'],
                 ['Barasoain Church', 'Bulacan', 'Malolos City', 'Churches & Heritage', 'A historic church associated with the First Philippine Republic.', 'Barasoain Church in Malolos is a major Philippine historical and religious landmark.'],
@@ -87,6 +105,10 @@ class TouristDestinationSeeder extends Seeder
                 ['Las Casas Filipinas de Acuzar', 'Bataan', 'Bagac', 'Historical & Heritage', 'A heritage resort and collection of restored historic Filipino houses.', 'Las Casas Filipinas de Acuzar is a heritage attraction in Bagac, Bataan.'],
             ]],
             'CALABARZON' => ['calabarzon', [
+                ['Pintô Art Museum', 'Rizal', 'Antipolo City', 'Art Museums & Galleries', 'A contemporary Filipino art museum set among galleries and botanical gardens.', 'Pintô Art Museum is a contemporary art museum in Antipolo, Rizal, with rotating exhibitions and a botanical garden setting. Check its official visitor information for current hours and fees.'],
+                ['Luljetta’s Hanging Gardens Spa', 'Rizal', 'Antipolo City', 'Wellness & Spa', 'A hillside wellness destination with spa treatments and relaxing garden views.', 'Luljetta’s Hanging Gardens Spa is a wellness destination in Antipolo, Rizal. Confirm current packages, access, and reservation requirements with the venue.'],
+                ['Nurture Wellness Village', 'Cavite', 'Tagaytay City', 'Wellness & Spa', 'A Tagaytay wellness resort offering Filipino spa services and ecotherapy.', 'Nurture Wellness Village in Tagaytay offers Filipino massage and spa services. Confirm current treatments, rates, and reservation requirements with the venue.'],
+                ['The Farm at San Benito', 'Batangas', 'Lipa City', 'Wellness & Spa', 'A wellness retreat with spa treatments, hydrotherapy, yoga, and guided nature activities.', 'The Farm at San Benito in Lipa City offers wellness programs, a spa, hydrotherapy, mindful movement, and nature activities. Check current access and rates with the venue.'],
                 ['Taal Heritage Town', 'Batangas', 'Taal', 'Historical & Heritage', 'A heritage town with historic houses and religious landmarks.', 'Taal is a heritage town in Batangas with a preserved historic center.'],
                 ['Aguinaldo Shrine', 'Cavite', 'Kawit', 'Historical & Heritage', 'The ancestral home and museum associated with Philippine independence.', 'The Aguinaldo Shrine in Kawit is a National Shrine administered by the National Historical Commission of the Philippines.'],
                 ['Pagsanjan Falls', 'Laguna', 'Cavinti', 'Waterfalls', 'A waterfall destination reached through the Pagsanjan-Cavinti river gorge.', 'Pagsanjan Falls, also known as Cavinti Falls, is accessed in Cavinti, Laguna.'],
@@ -123,11 +145,15 @@ class TouristDestinationSeeder extends Seeder
                 ['Cambugahay Falls', 'Siquijor', 'Lazi', 'Waterfalls', 'A multi-tiered waterfall destination in Lazi, Siquijor.', 'Cambugahay Falls is a natural attraction in Lazi, Siquijor.'],
             ]],
             'Central Visayas' => ['central-visayas', [
+                ['Fort San Pedro', 'Cebu', 'Cebu City', 'Historical & Heritage', 'A historic triangular stone fort beside Plaza Independencia in Cebu City.', 'Fort San Pedro is a historical fortification in Cebu City recorded in the National Historical Commission of the Philippines registry. Confirm current visitor access and fees locally.'],
+                ['Osmeña Peak', 'Cebu', 'Dalaguete', 'Mountains & Hiking', 'A highland trail and viewpoint in southern Cebu with jagged mountain scenery.', 'Osmeña Peak is a highland hiking destination in Dalaguete, Cebu. Check weather, trail conditions, and local guide arrangements before visiting.'],
                 ['Chocolate Hills', 'Bohol', 'Carmen', 'Nature & Parks', 'A geological formation of grass-covered hills across central Bohol.', 'Chocolate Hills span several towns in Bohol. The Department of Tourism identifies the Carmen viewing area and its viewing deck.'],
                 ['Kawasan Falls', 'Cebu', 'Badian', 'Waterfalls', 'A multi-level waterfall and freshwater destination in southern Cebu.', 'Kawasan Falls is located in Badian, Cebu. Check current local access and safety guidance before visiting.'],
                 ['Magellan’s Cross', 'Cebu', 'Cebu City', 'Historical & Heritage', 'A historic religious landmark in Cebu City.', 'Magellan’s Cross is a historic landmark in Cebu City, near the Basilica Minore del Santo Niño.'],
+                ['Sugbo Mercado', 'Cebu', 'Cebu City', 'Food & Dining', 'A Cebu food market where visitors can sample local dishes and street food.', 'Sugbo Mercado is a food market in Cebu City featuring local vendors and a range of Cebuano dishes. Check its official site for current location and operating days.'],
             ]],
             'Eastern Visayas' => ['eastern-visayas', [
+                ['Kalanggaman Island', 'Leyte', 'Palompon', 'Beaches & Islands', 'A protected island known for a long white-sand sandbar and clear coastal water.', 'Kalanggaman Island is managed by the Municipality of Palompon. Check current environmental rules, visitor limits, and boat arrangements before traveling.'],
                 ['Sambawan Island', 'Biliran', 'Maripipi', 'Beaches & Islands', 'An island destination in the municipality of Maripipi.', 'Sambawan Island is a coastal destination in Biliran Province.'],
                 ['Divinubo Island', 'Eastern Samar', 'Borongan City', 'Beaches & Islands', 'An island and coastal destination off Borongan.', 'Divinubo Island is reached from Borongan City in Eastern Samar.'],
                 ['San Juanico Bridge', 'Leyte', 'Tacloban City', 'Historical & Heritage', 'A landmark bridge connecting Leyte and Samar.', 'San Juanico Bridge links the islands of Leyte and Samar across the San Juanico Strait.'],
@@ -136,6 +162,7 @@ class TouristDestinationSeeder extends Seeder
                 ['Limasawa Island', 'Southern Leyte', 'Limasawa', 'Historical & Heritage', 'An island municipality recognized for its place in Philippine history.', 'Limasawa is an island municipality in Southern Leyte and a Philippine historical site.'],
             ]],
             'Zamboanga Peninsula' => ['zamboanga-peninsula', [
+                ['Rizal Shrine, Dapitan', 'Zamboanga del Norte', 'Dapitan City', 'Historical & Heritage', 'A national shrine and museum at the site of José Rizal’s exile in Dapitan.', 'Rizal Shrine in Dapitan is a national shrine and NHCP museum in Zamboanga del Norte. Check the NHCP museum page for current visitor information.'],
                 ['Lake Seit', 'Sulu', 'Panamao', 'Rivers & Lakes', 'A heart-shaped lake landscape in Sulu.', 'The Department of Tourism identifies Lake Seit in Panamao, Sulu. Verify local travel advisories before arranging travel.'],
                 ['Dakak Park Beach', 'Zamboanga del Norte', 'Dapitan City', 'Beaches & Islands', 'A coastal beach destination near Dapitan City.', 'Dakak is a coastal destination in Dapitan City, Zamboanga del Norte.'],
                 ['Dao Dao Islands', 'Zamboanga del Sur', 'Pagadian City', 'Beaches & Islands', 'An island destination off Pagadian City.', 'Dao Dao Islands are located off Pagadian City in Zamboanga del Sur.'],
@@ -166,6 +193,7 @@ class TouristDestinationSeeder extends Seeder
                 ['Sanchez Peak', 'Sarangani', 'Maitum', 'Mountains & Hiking', 'A mountain viewpoint and trekking destination in Maitum.', 'Sanchez Peak is a highland trekking destination associated with Maitum, Sarangani. Confirm trail access locally.'],
             ]],
             'Caraga' => ['caraga', [
+                ['Magpupungko Rock Pools', 'Surigao del Norte', 'Pilar', 'Beaches & Islands', 'Natural tidal pools and rock formations on Siargao’s eastern coast.', 'Magpupungko is a coastal rock-pool destination in Pilar, Siargao. Visit only during safe low-tide conditions and check local advisories.'],
                 ['Butuan National Museum', 'Agusan del Norte', 'Butuan City', 'Museums & Culture', 'A museum presenting archaeology and local history in Butuan.', 'Butuan National Museum exhibits archaeological material and heritage from the Agusan area.'],
                 ['Agusan Marsh Wildlife Sanctuary', 'Agusan del Sur', 'Bunawan', 'Nature & Parks', 'A protected wetland and wildlife sanctuary in Agusan del Sur.', 'Agusan Marsh Wildlife Sanctuary is a protected wetland landscape in Agusan del Sur.'],
                 ['Lake Bababu', 'Dinagat Islands', 'Basilisa', 'Rivers & Lakes', 'A lake and nature destination on Dinagat Island.', 'Lake Bababu is a natural attraction in Basilisa, Dinagat Islands.'],
@@ -182,6 +210,79 @@ class TouristDestinationSeeder extends Seeder
         ];
 
         $featuredDetails = [
+            'national-museum-of-fine-arts' => [
+                'activities' => ['Explore the Spoliarium Hall', 'View Filipino painting and sculpture galleries', 'Take a Philippine art history walk'],
+                'source_name' => 'National Museum of the Philippines',
+                'source_url' => 'https://www.nationalmuseum.gov.ph/our-museums/national-museum-of-fine-arts/',
+            ],
+            'bencab-museum' => [
+                'activities' => ['Explore BenCab’s art galleries', 'View Cordillera arts and crafts', 'Walk the EcoTrail and gardens'],
+                'source_name' => 'BenCab Museum',
+                'source_url' => 'https://bencabmuseum.org/location-info/',
+            ],
+            'pinto-art-museum' => [
+                'activities' => ['Explore contemporary Filipino art galleries', 'Walk through the sculpture gardens', 'Join a photo walk around Silangan Gardens'],
+                'source_name' => 'Pintô Art Museum',
+                'source_url' => 'https://pintoart.org/museum/',
+            ],
+            'mount-ulap' => [
+                'activities' => ['Hike the Mount Ulap trail', 'Visit Gungal Rock viewpoint', 'Watch sunrise over the Cordillera'],
+                'source_name' => 'Department of Tourism - Benguet',
+                'source_url' => 'https://tourism.gov.ph/destination/cordillera-administrative-region/benguet/',
+            ],
+            'mount-pinatubo' => [
+                'activities' => ['Join a guided 4x4 ride to the trailhead', 'Hike to the crater lake viewpoint', 'Take a guided landscape and geology walk'],
+                'source_name' => 'Department of Tourism - Central Luzon',
+                'source_url' => 'https://tourism.gov.ph/destination/central-luzon/',
+            ],
+            'osmena-peak' => [
+                'activities' => ['Hike to the Osmeña Peak viewpoint', 'Take a guided mountain photo walk', 'Enjoy the sunrise over southern Cebu'],
+                'source_name' => 'Department of Tourism - Central Visayas',
+                'source_url' => 'https://tourism.gov.ph/destination/central-visayas/',
+            ],
+            'magpupungko-rock-pools' => [
+                'activities' => ['Explore the tidal pools at safe low tide', 'Swim in the natural rock pools', 'Walk the coastal rock formations'],
+                'source_name' => 'Department of Tourism - Caraga',
+                'source_url' => 'https://tourism.gov.ph/destination/caraga/',
+            ],
+            'kalanggaman-island' => [
+                'activities' => ['Walk the island sandbar', 'Swim and relax by the beach', 'Join a local boat excursion'],
+                'source_name' => 'Department of Tourism - Eastern Visayas',
+                'source_url' => 'https://tourism.gov.ph/destination/eastern-visayas/',
+            ],
+            'nurture-wellness-village' => [
+                'activities' => ['Book a Filipino massage or hilot treatment', 'Try an ecotherapy walk', 'Enjoy a wellness meal and quiet garden time'],
+                'source_name' => 'Nurture Wellness Village',
+                'source_url' => 'https://nurture.com.ph/',
+            ],
+            'the-farm-at-san-benito' => [
+                'activities' => ['Book a Healing Sanctuary spa treatment', 'Relax in the hydrotherapy sanctuary', 'Join yoga or a guided nature walk'],
+                'source_name' => 'The Farm at San Benito',
+                'source_url' => 'https://www.marriott.com/en-us/hotels/mnlfs-the-farm-at-san-benito-autograph-collection/spa/',
+            ],
+            'luljettas-hanging-gardens-spa' => [
+                'activities' => ['Book a spa or massage treatment', 'Relax in the garden and pool areas', 'Enjoy a wellness break with Antipolo views'],
+                'source_name' => 'Luljetta’s Hanging Gardens Spa',
+                'source_url' => 'https://www.luljettas.com/wellness/',
+            ],
+            'fort-san-pedro' => [
+                'activities' => ['Explore the historic fort walls', 'Visit the fort museum exhibits', 'Take a heritage photo walk at Plaza Independencia'],
+                'source_name' => 'National Historical Commission of the Philippines',
+                'source_url' => 'https://philhistoricsites.nhcp.gov.ph/registry_database/fort-san-pedro/',
+            ],
+            'rizal-shrine-dapitan' => [
+                'activities' => ['Visit the Rizal Shrine museum', 'Explore the historic grounds', 'Join a Dapitan heritage walk'],
+                'source_name' => 'National Historical Commission of the Philippines',
+                'source_url' => 'https://philhistoricsites.nhcp.gov.ph/registry_database/rizal-shrine-dapitan/',
+            ],
+            'the-manila-hotel' => [
+                'source_url' => 'https://www.manila-hotel.com.ph/',
+                'source_name' => 'The Manila Hotel',
+            ],
+            'sugbo-mercado' => [
+                'source_url' => 'https://www.sugbomercado.com/',
+                'source_name' => 'Sugbo Mercado',
+            ],
             'intramuros' => [
                 'image_file' => 'Intramuros Manila.jpg',
                 'image_credit' => 'Arman E. Barbuco / Wikimedia Commons, CC BY-SA 3.0',

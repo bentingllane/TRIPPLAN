@@ -24,6 +24,7 @@ class Trip extends Model
         'share_token',
         'share_permission',
         'share_enabled',
+        'is_public',
     ];
 
     /**
@@ -41,6 +42,7 @@ class Trip extends Model
             'activity_schedule' => 'array',
             'place_activity_schedule' => 'array',
             'share_enabled' => 'boolean',
+            'is_public' => 'boolean',
         ];
     }
 

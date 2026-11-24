@@ -128,7 +128,7 @@
             <div class="traveler-control">
                 <span>♙ &nbsp; Travelers</span>
                 <button id="decrease-travelers" type="button" aria-label="Remove one traveler">−</button>
-                <input id="travelers" name="travelers" type="number" value="{{ old('travelers', 4) }}" min="1" max="20" readonly aria-label="Number of travelers">
+                <input id="travelers" name="travelers" type="number" value="{{ old('travelers', $defaultTravelers) }}" min="1" max="20" readonly aria-label="Number of travelers">
                 <button id="increase-travelers" type="button" aria-label="Add one traveler">＋</button>
             </div>
         </div>
@@ -141,9 +141,9 @@
         <fieldset class="field field--wide" style="padding:0;border:0;margin:0">
             <legend class="style-heading">What's your travel style?</legend>
             <div class="style-options">
-                <label class="style-option"><input type="radio" name="travel_style" value="relaxed" @checked(old('travel_style', 'adventure') === 'relaxed')><span>Relaxed</span></label>
-                <label class="style-option"><input type="radio" name="travel_style" value="adventure" @checked(old('travel_style', 'adventure') === 'adventure')><span>Adventure</span></label>
-                <label class="style-option"><input type="radio" name="travel_style" value="culture" @checked(old('travel_style', 'adventure') === 'culture')><span>Culture</span></label>
+                <label class="style-option"><input type="radio" name="travel_style" value="relaxed" @checked(old('travel_style', $defaultTravelStyle) === 'relaxed')><span>Relaxed</span></label>
+                <label class="style-option"><input type="radio" name="travel_style" value="adventure" @checked(old('travel_style', $defaultTravelStyle) === 'adventure')><span>Adventure</span></label>
+                <label class="style-option"><input type="radio" name="travel_style" value="culture" @checked(old('travel_style', $defaultTravelStyle) === 'culture')><span>Culture</span></label>
             </div>
         </fieldset>
 

@@ -27,6 +27,7 @@
     .permission-summary span { display:block; color:#8190a0; font-size:12px; }
     .permission-control { display:flex; align-items:center; gap:12px; }
     .link-role { color:#61758a; font-size:12px; }
+    .permission-control select { min-height:36px; padding:0 9px; border:1px solid #dfe7ee; border-radius:8px; color:#506a80; background:#fff; font:inherit; font-size:11px; }
     .toggle { position:relative; display:inline-block; width:48px; height:27px; }
     .toggle input { width:0; height:0; opacity:0; }
     .toggle-track { position:absolute; inset:0; border-radius:99px; background:#cad4de; cursor:pointer; transition:background .15s ease; }
@@ -79,6 +80,7 @@
         .permission-summary span { font-size:8px; }
         .permission-control { gap:6px; }
         .link-role { font-size:8px; }
+        .permission-control select { min-height:28px; padding:0 5px; font-size:8px; }
         .toggle { width:36px; height:21px; }
         .toggle-track::before { bottom:2px; left:2px; width:17px; height:17px; }
         .toggle input:checked + .toggle-track::before { transform:translateX(15px); }
@@ -141,16 +143,19 @@
         @csrf
         @method('PATCH')
         <input type="hidden" name="share_enabled" value="0">
-        <input type="hidden" name="share_permission" value="view">
         <div class="permission-summary">
             <span class="permission-icon" aria-hidden="true">↗</span>
             <div>
-                <strong>{{ $trip->share_enabled ? 'Anyone with the link can view' : 'Link sharing is off' }}</strong>
-                <span>{{ $trip->share_enabled ? 'People with the link can open this itinerary.' : 'Turn on link sharing to let people open this itinerary.' }}</span>
+                <strong>{{ $trip->share_enabled ? 'Anyone with the link can '.($trip->share_permission === 'edit' ? 'edit' : 'view') : 'Link sharing is off' }}</strong>
+                <span>{{ $trip->share_enabled ? ($trip->share_permission === 'edit' ? 'Anyone with this link can edit trip details and send messages.' : 'Anyone with this link can view the itinerary and send messages.') : 'Turn on link sharing to let people open this itinerary.' }}</span>
             </div>
         </div>
         <div class="permission-control">
-            <span class="link-role">Can view</span>
+            <label class="link-role" for="share-permission">Link access</label>
+            <select id="share-permission" name="share_permission" aria-label="Link access permission">
+                <option value="view" @selected($trip->share_permission === 'view')>Can view</option>
+                <option value="edit" @selected($trip->share_permission === 'edit')>Can edit</option>
+            </select>
             <label class="toggle" aria-label="Enable link sharing">
                 <input type="checkbox" name="share_enabled" value="1" @checked($trip->share_enabled)>
                 <span class="toggle-track"></span>

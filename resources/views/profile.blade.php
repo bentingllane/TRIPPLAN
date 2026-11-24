@@ -67,9 +67,7 @@
             <a class="profile-option" href="{{ route('trips.index') }}"><span>My trips</span><span>{{ $tripCount }} &rsaquo;</span></a>
         </section>
         <section class="option-card"><h2>Preferences</h2>
-            <div class="profile-option"><span>Notifications</span><span>On</span></div>
-            <div class="profile-option"><span>Currency &amp; language</span><span>PHP &middot; EN</span></div>
-            <a class="profile-option" href="{{ route('trips.index') }}"><span>Privacy &amp; security</span><span>Manage trips &rsaquo;</span></a>
+            <a class="profile-option" href="{{ route('settings.index') }}"><span>Trip planning defaults</span><span>Manage &rsaquo;</span></a>
         </section>
         <section class="option-card"><h2>Help</h2><a class="profile-option" href="mailto:support@tripplan.local"><span>Help &amp; support</span><span>&rsaquo;</span></a></section>
         <section class="option-card"><h2>TripPlan</h2><a class="profile-option" href="{{ route('feature-preview') }}"><span>Feature preview</span><span>View &rsaquo;</span></a></section>

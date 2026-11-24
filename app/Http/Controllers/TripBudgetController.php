@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BudgetExpense;
 use App\Models\TouristDestination;
 use App\Models\Trip;
 use Illuminate\Http\RedirectResponse;
@@ -129,5 +130,43 @@ class TripBudgetController extends Controller
         ]);
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense added to this trip.');
+    }
+
+    public function update(Request $request, Trip $trip, BudgetExpense $expense): RedirectResponse
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $expense = $trip->expenses()->findOrFail($expense->id);
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'category' => ['required', Rule::in(['stay', 'activities', 'food', 'transport', 'other'])],
+            'amount' => ['required', 'integer', 'min:1', 'max:100000000'],
+            'expense_date' => ['required', 'date'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $expense->update($validated);
+
+        return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense updated.');
+    }
+
+    public function destroy(Request $request, Trip $trip, BudgetExpense $expense): RedirectResponse
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $expense = $trip->expenses()->findOrFail($expense->id);
+        $expense->delete();
+
+        return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense deleted.');
+    }
+
+    public function updateBudget(Request $request, Trip $trip): RedirectResponse
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $validated = $request->validate([
+            'group_budget' => ['required', 'integer', 'min:0', 'max:100000000'],
+        ]);
+
+        $trip->update($validated);
+
+        return redirect()->route('trips.budget', $trip)->with('expense_status', 'Trip budget updated.');
     }
 }

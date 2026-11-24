@@ -36,12 +36,29 @@ class TripSharingController extends Controller
         $trip = $this->ownedTrip($request, $trip);
         $validated = $request->validate([
             'share_enabled' => ['required', 'boolean'],
-            'share_permission' => ['required', Rule::in(['view'])],
+            'share_permission' => ['required', Rule::in(['view', 'edit'])],
         ]);
 
         $trip->update($validated);
 
         return redirect()->route('trips.share', $trip)->with('share_status', 'Sharing settings updated.');
+    }
+
+    public function updatePublication(Request $request, Trip $trip): RedirectResponse
+    {
+        $trip = $this->ownedTrip($request, $trip);
+        $validated = $request->validate([
+            'is_public' => ['required', 'boolean'],
+        ]);
+
+        $trip->update($validated);
+
+        return redirect()->route('trips.index')->with(
+            'trip_publication_status',
+            $trip->is_public
+                ? 'Your itinerary is now listed on the homepage for other users.'
+                : 'Your itinerary has been removed from the homepage.',
+        );
     }
 
     public function invite(Request $request, Trip $trip): RedirectResponse
@@ -116,7 +133,62 @@ class TripSharingController extends Controller
             ->where('share_enabled', true)
             ->firstOrFail();
 
-        return view('trips.shared', ['trip' => $trip]);
+        return view('trips.shared', [
+            'trip' => $trip,
+            'messages' => $trip->messages()->with('user')->latest()->limit(30)->get()->reverse()->values(),
+        ]);
+    }
+
+    public function storeSharedMessage(Request $request, string $token): RedirectResponse
+    {
+        $trip = $this->sharedTrip($token);
+        $validated = $request->validate([
+            'author_name' => ['required', 'string', 'max:80'],
+            'body' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $trip->messages()->create([
+            'user_id' => $request->user()?->id,
+            'author_name' => $validated['author_name'],
+            'body' => $validated['body'],
+        ]);
+
+        return redirect()->route('shared.show', $token)->withFragment('shared-messages');
+    }
+
+    public function updateSharedTrip(Request $request, string $token): RedirectResponse
+    {
+        $trip = $this->sharedTrip($token);
+        abort_unless($trip->share_permission === 'edit', 403);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'destination' => ['required', 'string', 'max:160'],
+            'travel_style' => ['required', Rule::in(['relaxed', 'adventure', 'culture'])],
+            'activities_text' => ['nullable', 'string', 'max:4000'],
+        ]);
+
+        $trip->update([
+            'name' => $validated['name'],
+            'destination' => $validated['destination'],
+            'travel_style' => $validated['travel_style'],
+            'activities' => collect(preg_split('/\r\n|\r|\n/', $validated['activities_text'] ?? ''))
+                ->map(fn (string $activity): string => trim($activity))
+                ->filter()
+                ->take(50)
+                ->values()
+                ->all(),
+        ]);
+
+        return redirect()->route('shared.show', $token)->with('shared_status', 'Trip details updated.');
+    }
+
+    private function sharedTrip(string $token): Trip
+    {
+        return Trip::query()
+            ->where('share_token', $token)
+            ->where('share_enabled', true)
+            ->firstOrFail();
     }
 
     public function invitationShow(string $token): View

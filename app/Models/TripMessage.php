@@ -7,7 +7,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TripMessage extends Model
 {
-    protected $fillable = ['trip_id', 'user_id', 'body'];
+    protected $fillable = ['trip_id', 'user_id', 'author_name', 'body'];
+
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->user?->name ?? $this->author_name ?? 'Trip guest';
+    }
 
     public function trip(): BelongsTo
     {

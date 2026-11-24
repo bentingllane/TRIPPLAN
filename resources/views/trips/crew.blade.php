@@ -60,7 +60,7 @@
 
 @section('content')
 <section class="crew-page">
-    <header class="crew-head"><div><h1>Travel crew</h1><p>{{ $trip->destination }}</p></div><div class="crew-actions"><a href="{{ route('trips.show', $trip) }}">Itinerary</a><button type="button" id="invite-jump" class="invite-button">+ Invite crew</button></div></header>
+    <header class="crew-head"><div><h1>Travel crew</h1><p>{{ $trip->destination }}</p></div><div class="crew-actions"><a href="{{ route('trips.show', $trip) }}"><span aria-hidden="true">&lsaquo;</span>&nbsp; Back to itinerary</a><button type="button" id="invite-jump" class="invite-button">+ Invite crew</button></div></header>
     @if (session('share_status'))<p class="crew-success" role="status">{{ session('share_status') }}</p>@endif
     @if ($errors->any())<ul class="crew-errors">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     <article class="trip-crew-card"><div class="crew-cover" role="img" aria-label="Travel destination"></div><div class="crew-trip-info"><h2>{{ $trip->name }}</h2><p>{{ $trip->start_date->format('d M Y') }} - {{ $trip->end_date->format('d M Y') }} &middot; {{ count($trip->activities ?? []) }} activities</p><div class="crew-travelers"><span class="member-avatar">{{ collect(explode(' ', auth()->user()->name))->filter()->take(2)->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))->implode('') }}</span><span class="crew-count">{{ $trip->travelers }} travelers</span><span>{{ $invitations->count() }} invitations</span></div></div></article>

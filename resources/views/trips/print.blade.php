@@ -19,8 +19,11 @@
         .activities { display:grid; gap:9px; }
         .activity { display:flex; align-items:center; justify-content:space-between; gap:15px; padding:13px 15px; border:1px solid #e6edf3; border-radius:10px; }
         .activity span { color:#718096; font-size:12px; }
-        .print-button { margin-top:25px; padding:12px 17px; border:0; border-radius:9px; color:white; background:#0879df; font:inherit; font-weight:700; cursor:pointer; }
-        @media print { body{padding:0;background:white} main{width:100%;padding:0;border-radius:0} .print-button{display:none} }
+        .print-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:25px; }
+        .print-button,.back-button { display:inline-flex; min-height:42px; align-items:center; justify-content:center; padding:0 15px; border:0; border-radius:9px; font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+        .print-button { color:white; background:#0879df; }
+        .back-button { border:1px solid #dce5ed; color:#0879df; background:#fff; }
+        @media print { body{padding:0;background:white} main{width:100%;padding:0;border-radius:0} .print-actions{display:none} }
         @media(max-width:600px) { body{padding:16px} main{padding:22px} h1{font-size:28px} .summary{gap:8px;padding:12px} }
     </style>
 </head>
@@ -46,7 +49,7 @@
             @endforelse
         </div>
 
-        <button class="print-button" type="button" onclick="window.print()">Print / Save as PDF</button>
+        <div class="print-actions"><a class="back-button" href="{{ route('trips.show', $trip) }}"><span aria-hidden="true">&lsaquo;</span>&nbsp; Back to itinerary</a><button class="print-button" type="button" onclick="window.print()">Print / Save as PDF</button></div>
     </main>
 </body>
 </html>

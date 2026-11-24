@@ -13,7 +13,7 @@
     .directory-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 15px; }
     .directory-toolbar h2 { margin:0; font-size:22px; }
     .directory-count { color:#73869a; font-size:13px; }
-    .directory-filters { display:grid; grid-template-columns:minmax(230px,2fr) repeat(4,minmax(145px,1fr)) auto; gap:10px; margin-bottom:23px; padding:16px; border:1px solid #e3eaf0; border-radius:15px; background:#fff; box-shadow:0 5px 18px rgba(24,52,79,.04); }
+    .directory-filters { display:grid; grid-template-columns:minmax(230px,2fr) repeat(5,minmax(130px,1fr)) auto; gap:10px; margin-bottom:23px; padding:16px; border:1px solid #e3eaf0; border-radius:15px; background:#fff; box-shadow:0 5px 18px rgba(24,52,79,.04); }
     .directory-filters input,.directory-filters select { width:100%; min-height:44px; padding:0 12px; border:1px solid #dce5ed; border-radius:9px; color:#27445e; background:#fff; font:inherit; font-size:13px; }
     .directory-filters button { min-height:44px; padding:0 16px; border:0; border-radius:9px; color:#fff; background:#0879df; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
     .directory-filters button:hover { background:#0565bd; }
@@ -73,6 +73,17 @@
         <select name="category" aria-label="Filter by destination category">
             <option value="">All categories</option>
             @foreach ($categories as $category)<option value="{{ $category }}" @selected(($filters['category'] ?? '') === $category)>{{ $category }}</option>@endforeach
+        </select>
+        <select name="type" aria-label="Filter by experience type">
+            <option value="">All experiences</option>
+            <option value="food" @selected(($filters['type'] ?? '') === 'food')>Food trip</option>
+            <option value="adventure" @selected(($filters['type'] ?? '') === 'adventure')>Adventure</option>
+            <option value="mountain" @selected(($filters['type'] ?? '') === 'mountain')>Mountains</option>
+            <option value="sea" @selected(($filters['type'] ?? '') === 'sea')>Sea &amp; islands</option>
+            <option value="hotels" @selected(($filters['type'] ?? '') === 'hotels')>Hotels &amp; resorts</option>
+            <option value="spa" @selected(($filters['type'] ?? '') === 'spa')>Spa &amp; wellness</option>
+            <option value="art" @selected(($filters['type'] ?? '') === 'art')>Art</option>
+            <option value="history" @selected(($filters['type'] ?? '') === 'history')>History &amp; heritage</option>
         </select>
         <button type="submit">Search</button>
         @if (array_filter($filters))<a class="directory-reset" href="{{ route('explore') }}">Clear filters</a>@endif

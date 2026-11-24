@@ -16,6 +16,11 @@ class TripController extends Controller
 {
     public function create(Request $request): View
     {
+        $tripDuration = $request->validate([
+            'days' => ['nullable', 'integer', 'between:2,14'],
+        ])['days'] ?? ($request->user()->preferences['default_trip_length'] ?? 5);
+        $preferences = $request->user()->preferences ?? [];
+
         $destinations = TouristDestination::query()
             ->where('is_published', true)
             ->orderBy('name')
@@ -48,8 +53,10 @@ class TripController extends Controller
             'destination' => $selectedDestination?->slug ?? '',
             'destinationName' => $selectedDestination?->name ?? '',
             'startDate' => now()->addDays(24)->toDateString(),
-            'endDate' => now()->addDays(28)->toDateString(),
+            'endDate' => now()->addDays(23 + $tripDuration)->toDateString(),
             'destinations' => $destinationOptions,
+            'defaultTravelers' => $preferences['default_travelers'] ?? 4,
+            'defaultTravelStyle' => $preferences['default_travel_style'] ?? 'adventure',
         ]);
     }
 
@@ -83,6 +90,59 @@ class TripController extends Controller
         $request->session()->forget('trip_record_id');
 
         return redirect()->route('trips.activities');
+    }
+
+    public function storeRecommended(Request $request, string $slug): RedirectResponse
+    {
+        $validated = $request->validate([
+            'days' => ['required', 'integer', 'between:1,7'],
+        ]);
+        $destination = TouristDestination::query()
+            ->where('is_published', true)
+            ->where('slug', $slug)
+            ->firstOrFail();
+        $days = (int) $validated['days'];
+        $recommendedItinerary = $destination->recommendedItinerary($days);
+        $startDate = now()->addDays(30)->startOfDay();
+        $endDate = $startDate->copy()->addDays($days - 1);
+        $activitySchedule = [];
+        $placeActivitySchedule = [];
+
+        foreach ($recommendedItinerary['schedule'] as $dayPlan) {
+            $date = $startDate->copy()->addDays($dayPlan['day'] - 1)->toDateString();
+            $activitySchedule[$date] = [$destination->slug];
+            $placeActivitySchedule[$date][$destination->slug] = array_column($dayPlan['activities'], 'key');
+        }
+
+        $location = collect([$destination->municipality_name, $destination->province_name, $destination->region_name])
+            ->filter(fn (?string $part): bool => $part !== null && $part !== $destination->name)
+            ->unique()
+            ->implode(', ');
+        $category = strtolower($destination->category);
+        $travelStyle = str_contains($category, 'adventure')
+            || str_contains($category, 'mountain')
+            || str_contains($category, 'beach')
+            || str_contains($category, 'waterfall')
+                ? 'adventure'
+                : (str_contains($category, 'culture') || str_contains($category, 'heritage') || str_contains($category, 'food')
+                    ? 'culture'
+                    : 'relaxed');
+
+        $trip = $request->user()->trips()->create([
+            'name' => $destination->name.' trip',
+            'destination' => $destination->name.($location !== '' ? ', '.$location : ''),
+            'start_date' => $startDate->toDateString(),
+            'end_date' => $endDate->toDateString(),
+            'travelers' => 4,
+            'group_budget' => 48000,
+            'travel_style' => $travelStyle,
+            'activities' => [$destination->name],
+            'activity_schedule' => $activitySchedule,
+            'place_activity_schedule' => $placeActivitySchedule,
+            'activity_date' => $startDate->toDateString(),
+        ]);
+
+        return redirect()->route('trips.index')->with('trip_saved', $trip->name.' saved to My Trips. Open its itinerary whenever you want to edit the activities.');
     }
 
     public function activities(Request $request): View|RedirectResponse
@@ -545,6 +605,14 @@ class TripController extends Controller
         $request->session()->put('trip_record_id', $trip->id);
 
         return redirect()->route('trips.review');
+    }
+
+    public function destroy(Request $request, Trip $trip): RedirectResponse
+    {
+        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $trip->delete();
+
+        return redirect()->route('trips.index')->with('trip_saved', 'Trip deleted.');
     }
 
     public function routeMap(Request $request, Trip $trip): View

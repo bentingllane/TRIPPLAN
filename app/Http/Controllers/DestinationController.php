@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TouristDestination;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class DestinationController extends Controller
@@ -16,7 +17,16 @@ class DestinationController extends Controller
             'province' => ['nullable', 'string', 'max:120'],
             'municipality' => ['nullable', 'string', 'max:120'],
             'category' => ['nullable', 'string', 'max:60'],
+            'type' => ['nullable', Rule::in(['food', 'adventure', 'mountain', 'sea', 'hotels', 'spa', 'art', 'history'])],
         ]);
+
+        $preferences = $request->user()->preferences ?? [];
+        if (! $request->query->has('region') && ($preferences['default_region'] ?? 'all') !== 'all') {
+            $filters['region'] = $preferences['default_region'];
+        }
+        if (! $request->query->has('type') && ($preferences['default_experience'] ?? 'all') !== 'all') {
+            $filters['type'] = $preferences['default_experience'];
+        }
 
         $query = TouristDestination::query()->where('is_published', true);
         $searchTerm = trim($filters['q'] ?? '');
@@ -36,7 +46,31 @@ class DestinationController extends Controller
             ->when($filters['region'] ?? null, fn ($destinationQuery, string $region) => $destinationQuery->where('region_name', $region))
             ->when($filters['province'] ?? null, fn ($destinationQuery, string $province) => $destinationQuery->where('province_name', $province))
             ->when($filters['municipality'] ?? null, fn ($destinationQuery, string $municipality) => $destinationQuery->where('municipality_name', $municipality))
-            ->when($filters['category'] ?? null, fn ($destinationQuery, string $category) => $destinationQuery->where('category', $category));
+            ->when($filters['category'] ?? null, fn ($destinationQuery, string $category) => $destinationQuery->where('category', $category))
+            ->when($filters['type'] ?? null, function ($destinationQuery, string $type): void {
+                $keywords = match ($type) {
+                    'food' => ['food', 'dining', 'culinary', 'market', 'chinatown'],
+                    'hotels' => ['hotel', 'resort', 'lodge', 'inn'],
+                    'mountain' => ['mountain', 'hiking', 'highland', 'peak'],
+                    'sea' => ['beach', 'island', 'marine', 'reef', 'coastal', 'sea'],
+                    'adventure' => ['adventure', 'cave', 'waterfall', 'hiking', 'surf', 'diving', 'snorkel', 'boat'],
+                    'spa' => ['spa', 'wellness', 'massage', 'thermal'],
+                    'art' => ['art', 'gallery', 'fine arts'],
+                    'history' => ['historical', 'heritage', 'history', 'fort', 'shrine', 'ruins', 'museum'],
+                };
+
+                $destinationQuery->where(function ($query) use ($keywords, $type): void {
+                    foreach ($keywords as $keyword) {
+                        $query->orWhere('category', 'like', '%'.$keyword.'%')
+                            ->orWhere('name', 'like', '%'.$keyword.'%')
+                            ->orWhere('summary', 'like', '%'.$keyword.'%');
+                    }
+
+                    if ($type === 'hotels') {
+                        $query->orWhere('slug', 'dakak-park-beach');
+                    }
+                });
+            });
 
         $region = $filters['region'] ?? null;
         $province = $filters['province'] ?? null;
@@ -55,13 +89,20 @@ class DestinationController extends Controller
         ]);
     }
 
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
+        $validated = $request->validate([
+            'days' => ['nullable', 'integer', 'between:1,7'],
+        ]);
+
         $destination = TouristDestination::query()
             ->where('is_published', true)
             ->where('slug', $slug)
             ->firstOrFail();
 
-        return view('destinations.show', ['destination' => $destination]);
+        return view('destinations.show', [
+            'destination' => $destination,
+            'recommendedItinerary' => $destination->recommendedItinerary(isset($validated['days']) ? (int) $validated['days'] : null),
+        ]);
     }
 }
