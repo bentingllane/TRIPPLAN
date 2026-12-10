@@ -19,9 +19,26 @@ class DatabaseSeeder extends Seeder
 
         $this->call(TouristDestinationSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        $this->seedTestAccount('TripPlan Admin', 'admin@tripplan.test', 'TripPlanAdmin!2026', 'admin');
+        $this->seedTestAccount('TripPlan Staff', 'staff@tripplan.test', 'TripPlanStaff!2026', 'staff');
+    }
+
+    private function seedTestAccount(string $name, string $email, string $password, string $role): void
+    {
+        $user = User::withTrashed()->firstOrNew(['email' => $email]);
+
+        if ($user->trashed()) {
+            $user->restore();
+        }
+
+        $user->forceFill([
+            'name' => $name,
+            'email' => $email,
+            'password' => $password,
+            'password_fingerprint' => User::passwordFingerprint($password),
+            'role' => $role,
+            'account_status' => 'approved',
+            'email_verified_at' => now(),
+        ])->save();
     }
 }

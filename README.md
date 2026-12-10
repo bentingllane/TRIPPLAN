@@ -1,58 +1,128 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# TripPlan
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+TripPlan is a Philippine trip planner for discovering local destinations, creating itineraries, planning activities, tracking budgets, inviting travel companions, and sharing selected trips.
 
-## About Laravel
+## Requirements
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.3 or newer (PHP 8.4 recommended)
+- Composer
+- PostgreSQL 19 or compatible PostgreSQL version
+- Node.js and npm
+- PHP extensions used by Laravel, including `pdo_pgsql`, `openssl`, `mbstring`, `fileinfo`, and `intl`
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Installation
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+1. Clone the repository and enter the project folder:
 
-## Learning Laravel
+   ```bash
+   git clone https://github.com/bentingllane/TRIPPLAN.git
+   cd TRIPPLAN
+   ```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+2. Install PHP dependencies:
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+   ```bash
+   composer install
+   ```
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+3. Create the environment file and application key:
 
-## Agentic Development
+   ```bash
+   copy .env.example .env
+   php artisan key:generate
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+   On macOS or Linux, use `cp .env.example .env` instead of `copy`.
+
+4. Configure PostgreSQL in `.env`. Example for a local PostgreSQL 19 server:
+
+   ```dotenv
+   APP_NAME=TripPlan
+   APP_URL=http://127.0.0.1:8000
+
+   DB_CONNECTION=pgsql
+   DB_HOST=127.0.0.1
+   DB_PORT=5433
+   DB_DATABASE=TripPlan
+   DB_USERNAME=postgres
+   DB_PASSWORD=your_postgres_password
+   ```
+
+   Use the port of the PostgreSQL server that contains the `TripPlan` database. Common PostgreSQL installations use `5432` or `5433`.
+
+5. Run migrations and seed the destination catalog and test accounts:
+
+   ```bash
+   php artisan migrate --seed
+   ```
+
+   The seeder adds Philippine destinations across the major regions and creates the Admin and Staff accounts listed below. It is safe to run again for the seeded destinations because destination records are keyed by slug.
+
+6. Install and build frontend dependencies:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+## Run the system
+
+Start the Laravel development server:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000) in the browser.
 
-## Contributing
+For active frontend development, use `npm run dev` in a second terminal. The Laravel server and Vite development server can run at the same time.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Test accounts
 
-## Code of Conduct
+These accounts are created by `php artisan migrate --seed`:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@tripplan.test` | `TripPlanAdmin!2026` |
+| Staff | `staff@tripplan.test` | `TripPlanStaff!2026` |
 
-## Security Vulnerabilities
+Admin can access account management, user itineraries, audit logs, intrusion alerts, backups, destinations, community review, and support. Staff can manage destinations, review community itineraries, and handle support requests.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Change these seed passwords before using the application outside local development.
+
+## Main areas
+
+- **Explore places**: Search Philippine destinations by region, province, municipality, category, or experience.
+- **My Trips**: Create and edit personal itineraries, activities, dates, crew, routes, budgets, and sharing settings.
+- **Admin dashboard**: Manage accounts, review user itineraries, inspect audit and intrusion activity, and create or restore backups.
+- **Staff workspace**: Maintain destination listings, review public itineraries, and respond to traveler support requests.
+
+## OTP email configuration
+
+Password reset uses a one-time password. For local development, the default mailer writes messages to the Laravel log. To send OTPs through Gmail, configure an App Password in `.env`:
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=tls
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your_gmail_address
+MAIL_PASSWORD=your_gmail_app_password
+MAIL_FROM_ADDRESS=your_gmail_address
+MAIL_FROM_NAME="${APP_NAME}"
+```
+
+Never commit `.env`, Gmail credentials, PostgreSQL passwords, or other secrets.
+
+## Useful commands
+
+```bash
+php artisan migrate:status
+php artisan route:list
+php artisan view:cache
+vendor/bin/pint --dirty --format agent
+```
 
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+TripPlan is built on Laravel and follows the project license in the repository.
