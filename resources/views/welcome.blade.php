@@ -130,7 +130,7 @@
 
     <section aria-labelledby="recommended-heading">
         <div class="home-section-heading">
-            <div><h2 id="recommended-heading">Recommended itineraries</h2><p>Choose a Philippine destination and start planning your activities.</p></div>
+            <div><h2 id="recommended-heading">Suggested itineraries</h2><p>Choose a ready-to-start Philippine trip and customize the activities.</p></div>
             <a href="{{ route('explore') }}">View all places <span aria-hidden="true">&rsaquo;</span></a>
         </div>
 

@@ -9,6 +9,11 @@ class TripMessage extends Model
 {
     protected $fillable = ['trip_id', 'user_id', 'author_name', 'body'];
 
+    protected function casts(): array
+    {
+        return ['body' => 'encrypted'];
+    }
+
     public function getDisplayNameAttribute(): string
     {
         return $this->user?->name ?? $this->author_name ?? 'Trip guest';

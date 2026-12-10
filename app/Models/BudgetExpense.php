@@ -25,6 +25,7 @@ class BudgetExpense extends Model
         return [
             'amount' => 'integer',
             'expense_date' => 'date',
+            'notes' => 'encrypted',
         ];
     }
 

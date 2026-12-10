@@ -8,19 +8,25 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'password_fingerprint', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, Notifiable, SoftDeletes;
 
     public function trips(): HasMany
     {
         return $this->hasMany(Trip::class);
+    }
+
+    public function supportRequests(): HasMany
+    {
+        return $this->hasMany(SupportRequest::class);
     }
 
     /**
@@ -35,5 +41,20 @@ class User extends Authenticatable
             'password' => 'hashed',
             'preferences' => 'array',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin' && $this->isApproved();
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->account_status === 'approved' && ! $this->trashed();
+    }
+
+    public static function passwordFingerprint(string $password): string
+    {
+        return hash_hmac('sha256', $password, (string) config('app.key'));
     }
 }

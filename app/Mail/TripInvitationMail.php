@@ -16,6 +16,7 @@ class TripInvitationMail extends Mailable
         public string $tripName,
         public string $destination,
         public string $inviterName,
+        public string $role,
         public string $inviteUrl,
     ) {}
 

@@ -4,7 +4,7 @@
 
 @section('content')
     <h1>Create your account</h1>
-    <p class="subtitle">Save your plans and get ready for your next adventure.</p>
+    <p class="subtitle">Create your account. An Admin will review it before you can log in.</p>
 
     <form method="POST" action="{{ route('register.store') }}">
         @csrf
@@ -15,10 +15,13 @@
         <input id="email" type="email" name="email" value="{{ old('email') }}" placeholder="you@example.com" autocomplete="email" required>
 
         <label for="password">Password</label>
-        <input id="password" type="password" name="password" placeholder="At least 8 characters" autocomplete="new-password" required>
+        <div class="password-input-wrap"><input id="password" type="password" name="password" placeholder="12+ characters with upper, lower, number, symbol" autocomplete="new-password" @if ($errors->has('password')) aria-invalid="true" aria-describedby="password-error" @endif required><button class="password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>
+        @error('password')
+            <p id="password-error" class="field-error" role="alert">{{ $message }}</p>
+        @enderror
 
         <label for="password_confirmation">Confirm password</label>
-        <input id="password_confirmation" type="password" name="password_confirmation" placeholder="Enter your password again" autocomplete="new-password" required>
+        <div class="password-input-wrap"><input id="password_confirmation" type="password" name="password_confirmation" placeholder="Enter your password again" autocomplete="new-password" required><button class="password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>
 
         <button class="primary-button" type="submit">Create account</button>
     </form>

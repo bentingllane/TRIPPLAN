@@ -15,7 +15,7 @@
     .share-intro { margin-bottom:19px; }
     .share-intro h2 { margin:0 0 7px; font-size:25px; }
     .share-intro p { margin:0; color:#8190a0; font-size:14px; }
-    .share-invite-form { display:grid; grid-template-columns:minmax(0,1fr) 180px; gap:10px; margin-bottom:15px; }
+    .share-invite-form { display:grid; grid-template-columns:minmax(0,1fr) 150px 150px; gap:10px; margin-bottom:15px; }
     .share-invite-form input, .share-invite-form select { min-height:49px; padding:0 15px; border:1px solid #dfe7ee; border-radius:10px; color:#29445e; background:white; font:inherit; font-size:13px; }
     .share-invite-form input { background:#fff; }
     .share-primary { min-height:49px; border:0; border-radius:10px; color:white; background:#0879df; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
@@ -69,7 +69,7 @@
         .share-intro { margin-bottom:12px; }
         .share-intro h2 { margin-bottom:4px; font-size:15px; }
         .share-intro p { font-size:9px; }
-        .share-invite-form { grid-template-columns:minmax(0,1fr) 90px; gap:7px; margin-bottom:8px; }
+        .share-invite-form { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:7px; margin-bottom:8px; }
         .share-invite-form input, .share-invite-form select { min-height:34px; padding:0 9px; border-radius:8px; font-size:9px; }
         .share-invite-form input { grid-column:1/-1; }
         .share-primary { min-height:35px; border-radius:8px; font-size:9px; }
@@ -134,10 +134,13 @@
     <form class="share-invite-form" method="POST" action="{{ route('trips.invitations.store', $trip) }}">
         @csrf
         <input type="email" name="email" value="{{ old('email') }}" placeholder="Enter email address" aria-label="Email address" required>
-        <input type="hidden" name="role" value="viewer">
+        <select name="role" aria-label="Invitation permission" required>
+            <option value="viewer" @selected(old('role', 'viewer') === 'viewer')>Can view</option>
+            <option value="editor" @selected(old('role') === 'editor')>Can edit</option>
+        </select>
         <button class="share-primary" type="submit">➤ &nbsp; Send invite</button>
     </form>
-    <p class="invite-note">Invites use read-only access. If email is not configured, copy the link after creating the invite and send it yourself.</p>
+    <p class="invite-note">Choose whether your invitee can view or edit. Existing accounts get an in-app notification; copy the link if email is not configured.</p>
 
     <form class="share-permission-card" method="POST" action="{{ route('trips.share.update', $trip) }}">
         @csrf
@@ -184,7 +187,7 @@
                 <span class="crew-avatar">{{ Str::upper(Str::substr($invitation->email, 0, 1)) }}</span>
                 <div><div class="crew-name">{{ $invitation->email }}</div><div class="crew-subtitle">{{ ucfirst($invitation->status) }}</div></div>
                 <span class="crew-status pending-label">Pending</span>
-                <span class="crew-role">Can view</span>
+                <span class="crew-role">Can {{ $invitation->role === 'editor' ? 'edit' : 'view' }}</span>
             </div>
         @endforeach
     </div>

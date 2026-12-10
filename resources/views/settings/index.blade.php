@@ -24,6 +24,10 @@
     .settings-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
     .settings-field label { display:block; margin-bottom:6px; color:#294b58; font-size:12px; font-weight:750; }
     .settings-field select { width:100%; min-height:44px; padding:0 12px; border:1px solid #dce7e5; border-radius:9px; color:#284a55; background:#fff; font:inherit; font-size:12px; }
+    .settings-field input { width:100%; min-height:44px; padding:0 70px 0 12px; border:1px solid #dce7e5; border-radius:9px; color:#284a55; background:#fff; font:inherit; font-size:12px; }
+    .settings-field input:focus { border-color:#4bc7af; outline:3px solid rgba(75,199,175,.16); }
+    .settings-password-wrap { position:relative; }
+    .settings-password-toggle { position:absolute; top:50%; right:7px; min-width:52px; min-height:32px; transform:translateY(-50%); border:0; border-radius:7px; color:#147f75; background:#eaf7f4; font:inherit; font-size:10px; font-weight:750; cursor:pointer; }
     .settings-field select:focus { border-color:#4bc7af; outline:3px solid rgba(75,199,175,.16); }
     .settings-save-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:21px; padding-top:17px; border-top:1px solid #edf2f1; }
     .settings-save-row small { color:#829397; font-size:10px; }
@@ -35,6 +39,15 @@
     .settings-aside-card a { display:inline-flex; margin-top:11px; color:#168579; font-size:11px; font-weight:750; text-decoration:none; }
     .settings-aside-card a:hover { text-decoration:underline; }
     .settings-default-badge { display:inline-flex; margin-top:12px; padding:5px 8px; border:1px solid #dcefe9; border-radius:99px; color:#258477; background:#f0faf6; font-size:9px; font-weight:800; }
+    .settings-password-card { margin-top:17px; }
+    .settings-danger-card { margin-top:17px; border-color:#f0d9db; }
+    .settings-danger-card .settings-card-icon { color:#a33d48; background:#fff0f1; }
+    .settings-danger-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .settings-danger-action { padding:15px; border:1px solid #f0e1e2; border-radius:12px; }
+    .settings-danger-action h3 { margin:0 0 5px; color:#733741; font-size:13px; }
+    .settings-danger-action p { min-height:34px; margin:0 0 12px; color:#826f73; font-size:10px; line-height:1.55; }
+    .settings-danger-action button { min-height:36px; padding:0 12px; border:1px solid #dfb4b8; border-radius:8px; color:#983c46; background:#fff5f5; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+    .settings-danger-action input { width:100%; min-height:38px; margin-bottom:9px; padding:0 10px; border:1px solid #e4d5d6; border-radius:8px; color:#284a55; background:#fff; font:inherit; font-size:11px; }
     @media(max-width:900px) {
         .settings-page { padding:0 1px; }
         .settings-hero { margin-bottom:12px; padding:18px 16px; border-radius:13px; }
@@ -64,9 +77,9 @@
 @section('content')
 <section class="settings-page">
     <header class="settings-hero">
-        <p class="settings-kicker">Your travel profile</p>
+        <p class="settings-kicker">{{ auth()->user()->role === 'user' ? 'Your travel profile' : 'Account security' }}</p>
         <h1>Settings</h1>
-        <p>Set up your planning defaults once. TripPlan will use them when you explore destinations and start a new trip.</p>
+        <p>{{ auth()->user()->role === 'user' ? 'Set up your planning defaults once. TripPlan will use them when you explore destinations and start a new trip.' : 'Update your sign-in password and manage your account details.' }}</p>
     </header>
 
     @if (session('settings_status'))
@@ -76,6 +89,7 @@
         <ul class="settings-errors" role="alert">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
     @endif
 
+    @if (auth()->user()->role === 'user')
     <div class="settings-layout">
         <form class="settings-card" method="POST" action="{{ route('settings.update') }}">
             @csrf
@@ -136,5 +150,40 @@
             <section class="settings-aside-card"><h2>Your defaults</h2><p>Personal preferences are saved to your account and follow you when you sign in.</p><span class="settings-default-badge">PRIVATE TO YOUR ACCOUNT</span></section>
         </aside>
     </div>
+    @endif
+
+    <form class="settings-card settings-password-card" method="POST" action="{{ route('settings.password.update') }}">
+        @csrf
+        @method('PATCH')
+        <div class="settings-card-heading"><span class="settings-card-icon" aria-hidden="true">⌑</span><div><h2>Change password</h2><p>{{ auth()->user()->google_id ? 'Confirm your account email, then set a unique password for email sign-in.' : 'Enter your current password, then choose a new unique password for your account.' }}</p></div></div>
+        <div class="settings-fields">
+            @if (auth()->user()->google_id)
+                <div class="settings-field"><label for="account_email">Confirm account email</label><input id="account_email" name="account_email" type="email" autocomplete="email" required></div>
+            @else
+                <div class="settings-field"><label for="current_password">Current password</label><div class="settings-password-wrap"><input id="current_password" name="current_password" type="password" autocomplete="current-password" required><button class="settings-password-toggle" type="button" data-password-toggle aria-label="Show current password" aria-pressed="false">Show</button></div></div>
+            @endif
+            <div class="settings-field"><label for="password">New password</label><div class="settings-password-wrap"><input id="password" name="password" type="password" autocomplete="new-password" required><button class="settings-password-toggle" type="button" data-password-toggle aria-label="Show new password" aria-pressed="false">Show</button></div></div>
+            <div class="settings-field"><label for="password_confirmation">Confirm new password</label><div class="settings-password-wrap"><input id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required><button class="settings-password-toggle" type="button" data-password-toggle aria-label="Show password confirmation" aria-pressed="false">Show</button></div></div>
+        </div>
+        <div class="settings-save-row"><small>12+ characters with upper and lowercase, a number, and a symbol.</small><button class="settings-save-button" type="submit">Update password</button></div>
+    </form>
+
+    <section class="settings-card settings-danger-card">
+        <div class="settings-card-heading"><span class="settings-card-icon" aria-hidden="true">!</span><div><h2>Account status</h2><p>You can pause or close this account. Deleted accounts can be restored by an Admin.</p></div></div>
+        <div class="settings-danger-actions">
+            <form class="settings-danger-action" method="POST" action="{{ route('account.deactivate') }}" onsubmit="return confirm('Deactivate your account? You will be logged out and need an Admin to reactivate it.')">
+                @csrf @method('PATCH')
+                <h3>Deactivate account</h3><p>Temporarily block sign-in. Your trips and account data stay saved.</p>
+                @if (auth()->user()->google_id)<input type="email" name="account_email" autocomplete="email" placeholder="Confirm account email" required aria-label="Account email to deactivate account">@else<div class="settings-password-wrap"><input type="password" name="password" autocomplete="current-password" placeholder="Confirm current password" required aria-label="Current password to deactivate account"><button class="settings-password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>@endif
+                <button type="submit">Deactivate my account</button>
+            </form>
+            <form class="settings-danger-action" method="POST" action="{{ route('account.destroy') }}" onsubmit="return confirm('Delete this account from active use? Its data will be kept so an Admin can restore it.')">
+                @csrf @method('DELETE')
+                <h3>Delete account</h3><p>Remove this account from active use. PostgreSQL data is retained and restorable by an Admin.</p>
+                @if (auth()->user()->google_id)<input type="email" name="account_email" autocomplete="email" placeholder="Confirm account email" required aria-label="Account email to delete account">@else<div class="settings-password-wrap"><input type="password" name="password" autocomplete="current-password" placeholder="Confirm current password" required aria-label="Current password to delete account"><button class="settings-password-toggle" type="button" data-password-toggle aria-label="Show password" aria-pressed="false">Show</button></div>@endif
+                <button type="submit">Delete my account</button>
+            </form>
+        </div>
+    </section>
 </section>
 @endsection

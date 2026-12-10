@@ -11,12 +11,19 @@ class DestinationController extends Controller
 {
     public function index(Request $request): View
     {
+        $validCategories = TouristDestination::query()
+            ->where('is_published', true)
+            ->distinct()
+            ->orderBy('category')
+            ->pluck('category')
+            ->all();
+
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'region' => ['nullable', 'string', 'max:120'],
             'province' => ['nullable', 'string', 'max:120'],
             'municipality' => ['nullable', 'string', 'max:120'],
-            'category' => ['nullable', 'string', 'max:60'],
+            'category' => ['nullable', Rule::in($validCategories)],
             'type' => ['nullable', Rule::in(['food', 'adventure', 'mountain', 'sea', 'hotels', 'spa', 'art', 'history'])],
         ]);
 
@@ -83,7 +90,7 @@ class DestinationController extends Controller
             'regions' => (clone $locationQuery)->select('region_name')->distinct()->orderBy('region_name')->pluck('region_name'),
             'provinces' => $provinceQuery->whereNotNull('province_name')->select('province_name')->distinct()->orderBy('province_name')->pluck('province_name'),
             'municipalities' => $municipalityQuery->whereNotNull('municipality_name')->select('municipality_name')->distinct()->orderBy('municipality_name')->pluck('municipality_name'),
-            'categories' => (clone $locationQuery)->select('category')->distinct()->orderBy('category')->pluck('category'),
+            'categories' => collect($validCategories),
             'filters' => $filters,
             'directoryCount' => (clone $locationQuery)->count(),
         ]);

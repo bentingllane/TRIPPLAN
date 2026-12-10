@@ -16,9 +16,11 @@ class TripController extends Controller
 {
     public function create(Request $request): View
     {
-        $tripDuration = $request->validate([
+        $tripOptions = $request->validate([
             'days' => ['nullable', 'integer', 'between:2,14'],
-        ])['days'] ?? ($request->user()->preferences['default_trip_length'] ?? 5);
+            'destination' => ['nullable', 'string', 'max:255'],
+        ]);
+        $tripDuration = $tripOptions['days'] ?? ($request->user()->preferences['default_trip_length'] ?? 5);
         $preferences = $request->user()->preferences ?? [];
 
         $destinations = TouristDestination::query()
@@ -39,7 +41,7 @@ class TripController extends Controller
             ];
         });
 
-        $requestedDestination = trim((string) $request->query('destination', ''));
+        $requestedDestination = trim($tripOptions['destination'] ?? '');
         $requestedName = Str::before($requestedDestination, ',');
         $selectedDestination = $requestedDestination !== ''
             ? $destinations->first(fn (TouristDestination $place): bool => $place->slug === $requestedDestination

@@ -1,12 +1,23 @@
 <?php
 
+use App\Http\Controllers\AccountLifecycleController;
+use App\Http\Controllers\AdminBackupController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminSecurityController;
+use App\Http\Controllers\AdminTripController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CommunityItineraryController;
 use App\Http\Controllers\DestinationController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StaffWorkspaceController;
+use App\Http\Controllers\SupportRequestController;
 use App\Http\Controllers\TravelCrewController;
 use App\Http\Controllers\TripBudgetController;
 use App\Http\Controllers\TripController;
@@ -20,22 +31,67 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
     Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect'])->name('auth.google.redirect');
     Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback'])->name('auth.google.callback');
-    Route::view('/forgot-password', 'auth.forgot-password-demo')->name('password.request');
+    Route::get('/forgot-password', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendOtp'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/forgot-password/verify', [PasswordResetController::class, 'otpForm'])->name('password.otp.form');
+    Route::post('/forgot-password/verify', [PasswordResetController::class, 'verifyOtp'])->middleware('throttle:5,1')->name('password.otp.verify');
+    Route::get('/reset-password', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
 });
 
 Route::get('/shared/{token}', [TripSharingController::class, 'publicShow'])->name('shared.show');
+Route::get('/shared/{token}/messages', [TripSharingController::class, 'sharedMessages'])->name('shared.messages.index');
 Route::post('/shared/{token}/messages', [TripSharingController::class, 'storeSharedMessage'])->middleware('throttle:5,1')->name('shared.messages.store');
+Route::get('/invite/{token}/messages', [TripSharingController::class, 'invitationMessages'])->name('trip-invitations.messages.index');
+Route::post('/invite/{token}/messages', [TripSharingController::class, 'storeInvitationMessage'])->middleware('throttle:5,1')->name('trip-invitations.messages.store');
 Route::patch('/shared/{token}', [TripSharingController::class, 'updateSharedTrip'])->middleware('throttle:10,1')->name('shared.update');
 Route::get('/invite/{token}', [TripSharingController::class, 'invitationShow'])->name('trip-invitations.show');
 
-Route::middleware('auth')->group(function (): void {
+Route::middleware(['auth', 'approved'])->group(function (): void {
+    Route::get('/support', [SupportRequestController::class, 'index'])->name('support.index');
+    Route::post('/support', [SupportRequestController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
+    Route::middleware('staff')->prefix('staff')->name('staff.')->group(function (): void {
+        Route::get('/', [StaffWorkspaceController::class, 'dashboard'])->name('dashboard');
+        Route::get('/destinations', [StaffWorkspaceController::class, 'destinations'])->name('destinations.index');
+        Route::post('/destinations', [StaffWorkspaceController::class, 'storeDestination'])->name('destinations.store');
+        Route::patch('/destinations/{destination}', [StaffWorkspaceController::class, 'updateDestination'])->name('destinations.update');
+        Route::get('/community', [StaffWorkspaceController::class, 'community'])->name('community.index');
+        Route::patch('/community/{trip}', [StaffWorkspaceController::class, 'moderateTrip'])->name('community.moderate');
+        Route::patch('/support/{supportRequest}', [SupportRequestController::class, 'respond'])->name('support.respond');
+    });
+    Route::get('/admin', AdminDashboardController::class)->middleware('admin')->name('admin.dashboard');
+    Route::get('/admin/itineraries', [AdminTripController::class, 'index'])->middleware('admin')->name('admin.itineraries.index');
+    Route::get('/admin/itineraries/{trip}', [AdminTripController::class, 'show'])->middleware('admin')->name('admin.itineraries.show');
+    Route::get('/admin/backups', [AdminBackupController::class, 'index'])->middleware('admin')->name('admin.backups.index');
+    Route::post('/admin/backups', [AdminBackupController::class, 'create'])->middleware('admin')->name('admin.backups.create');
+    Route::get('/admin/backups/{filename}/download', [AdminBackupController::class, 'download'])->middleware('admin')->where('filename', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
+    Route::post('/admin/backups/{filename}/restore', [AdminBackupController::class, 'restore'])->middleware('admin')->where('filename', '[A-Za-z0-9_.-]+')->name('admin.backups.restore');
+    Route::get('/admin/security/intrusion-alerts', [AdminSecurityController::class, 'index'])->middleware('admin')->name('admin.security.intrusion-alerts.index');
+    Route::patch('/admin/security/login-blocks/{loginAttemptBlock}/authorize', [AdminSecurityController::class, 'authorizeLoginRetry'])->middleware('admin')->name('admin.security.login-blocks.authorize');
+    Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->middleware('admin')->name('admin.audit-logs.index');
+    Route::get('/admin/users', [AdminUserController::class, 'index'])->middleware('admin')->name('admin.users.index');
+    Route::patch('/admin/users/{user}/role', [AdminUserController::class, 'updateRole'])->middleware('admin')->name('admin.users.role.update');
+    Route::patch('/admin/users/{user}/approve', [AdminUserController::class, 'approve'])->middleware('admin')->name('admin.users.approve');
+    Route::patch('/admin/users/{user}/reject', [AdminUserController::class, 'reject'])->middleware('admin')->name('admin.users.reject');
+    Route::patch('/account/deactivate', [AccountLifecycleController::class, 'deactivate'])->name('account.deactivate');
+    Route::delete('/account', [AccountLifecycleController::class, 'destroy'])->name('account.destroy');
+    Route::patch('/admin/users/{user}/deactivate', [AdminUserController::class, 'deactivate'])->middleware('admin')->name('admin.users.deactivate');
+    Route::patch('/admin/users/{user}/reactivate', [AdminUserController::class, 'reactivate'])->middleware('admin')->name('admin.users.reactivate');
+    Route::delete('/admin/users/{user}', [AdminUserController::class, 'destroy'])->middleware('admin')->name('admin.users.destroy');
+    Route::patch('/admin/users/{userId}/restore', [AdminUserController::class, 'restore'])->middleware('admin')->name('admin.users.restore');
     Route::get('/home', HomeController::class)->name('home');
+    Route::post('/notifications/{notification}/open', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::get('/invitations/{invitation}', [TripSharingController::class, 'accountInvitation'])->name('trip-invitations.account');
+    Route::get('/invitations/{invitation}/messages', [TripSharingController::class, 'accountInvitationMessages'])->name('trip-invitations.account.messages.index');
+    Route::post('/invitations/{invitation}/messages', [TripSharingController::class, 'storeAccountInvitationMessage'])->middleware('throttle:5,1')->name('trip-invitations.account.messages.store');
+    Route::patch('/invitations/{invitation}', [TripSharingController::class, 'updateAccountInvitation'])->name('trip-invitations.account.update');
     Route::get('/community-itineraries', [CommunityItineraryController::class, 'index'])->name('community-itineraries.index');
     Route::get('/community-itineraries/{trip}', [CommunityItineraryController::class, 'show'])->name('community-itineraries.show');
     Route::post('/community-itineraries/{trip}/use', [CommunityItineraryController::class, 'copy'])->name('community-itineraries.use');
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('settings.update');
+    Route::patch('/settings/password', [SettingsController::class, 'updatePassword'])->name('settings.password.update');
     Route::view('/feature-preview', 'feature-preview')->name('feature-preview');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/explore', [DestinationController::class, 'index'])->name('explore');
@@ -51,6 +107,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/my-trips/{trip}/itinerary', [TripController::class, 'show'])->name('trips.show');
     Route::delete('/my-trips/{trip}', [TripController::class, 'destroy'])->name('trips.destroy');
     Route::get('/my-trips/{trip}/crew', [TravelCrewController::class, 'show'])->name('trips.crew');
+    Route::get('/my-trips/{trip}/messages', [TravelCrewController::class, 'messages'])->name('trips.messages.index');
     Route::post('/my-trips/{trip}/messages', [TravelCrewController::class, 'storeMessage'])->name('trips.messages.store');
     Route::get('/my-trips/{trip}/route', [TripController::class, 'routeMap'])->name('trips.route');
     Route::get('/my-trips/{trip}/print', [TripController::class, 'print'])->name('trips.print');

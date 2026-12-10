@@ -194,7 +194,7 @@
 @section('content')
 <section class="budget-page">
     <header class="budget-header">
-        <div class="budget-title"><a class="budget-back" href="{{ route('trips.show', $trip) }}" aria-label="Back to itinerary"><span aria-hidden="true">&lsaquo;</span> Back</a><div><h1>Budget &amp; expenses</h1><p>{{ $trip->name }} &middot; Group budget</p></div></div>
+        <div class="budget-title"><a class="budget-back" href="{{ $budgetBackUrl }}" aria-label="Back to itinerary"><span aria-hidden="true">&lsaquo;</span> Back</a><div><h1>Budget &amp; expenses</h1><p>{{ $trip->name }} &middot; Group budget</p></div></div>
         <button class="filter-toggle" id="filter-toggle" type="button" aria-label="Filter expenses" aria-expanded="false" aria-controls="filter-panel"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M7 12h10m-7 6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Filter</button>
     </header>
 
@@ -206,20 +206,20 @@
     @php($isOverBudget = $totalSpent > $trip->group_budget)
     @php($isForecastOverBudget = $forecastTotalMax > $trip->group_budget)
     <section class="budget-overview {{ $isOverBudget || $isForecastOverBudget ? 'is-overbudget' : '' }}" aria-label="Budget summary">
-        <div class="overview-heading"><p class="overview-label">Actual total spent &middot; PHP</p><button class="edit-budget-toggle" id="edit-budget-toggle" type="button" aria-expanded="{{ $errors->any() && old('budget_form') ? 'true' : 'false' }}" aria-controls="budget-edit-form">Edit budget</button></div>
+        <div class="overview-heading"><p class="overview-label">Actual total spent &middot; PHP</p>@if ($canEditBudget)<button class="edit-budget-toggle" id="edit-budget-toggle" type="button" aria-expanded="{{ $errors->any() && old('budget_form') ? 'true' : 'false' }}" aria-controls="budget-edit-form">Edit budget</button>@endif</div>
         <div class="total-line"><strong>PHP {{ number_format($totalSpent) }}</strong><span>of PHP {{ number_format($trip->group_budget) }}</span></div>
         @if ($isOverBudget)
             <p class="over-budget-alert" role="alert">Over budget by PHP {{ number_format($totalSpent - $trip->group_budget) }}. Review your expenses or update the group budget.</p>
         @elseif ($isForecastOverBudget)
             <p class="over-budget-alert" role="status">Your selected activities could exceed the budget by up to PHP {{ number_format($forecastTotalMax - $trip->group_budget) }} based on current estimates.</p>
         @endif
-        <form class="budget-edit-form {{ $errors->any() && old('budget_form') ? 'is-open' : '' }}" id="budget-edit-form" method="POST" action="{{ route('trips.budget.update', $trip) }}">
+        @if ($canEditBudget)<form class="budget-edit-form {{ $errors->any() && old('budget_form') ? 'is-open' : '' }}" id="budget-edit-form" method="POST" action="{{ route('trips.budget.update', $trip) }}">
             @csrf
             @method('PATCH')
             <input type="hidden" name="budget_form" value="1">
             <div class="budget-edit-field"><label for="group-budget">Group budget &middot; PHP</label><input id="group-budget" name="group_budget" type="number" min="0" max="100000000" step="1" value="{{ old('budget_form') ? old('group_budget', $trip->group_budget) : $trip->group_budget }}" required></div>
             <div class="budget-edit-actions"><button class="budget-edit-cancel" id="cancel-budget-edit" type="button">Cancel</button><button class="budget-edit-save" type="submit">Save budget</button></div>
-        </form>
+        </form>@endif
         <div class="budget-track"><div class="budget-progress" style="width:{{ $percentUsed }}%"></div></div>
         <div class="budget-remaining"><strong>PHP {{ number_format($amountLeft) }} left</strong><span>{{ $percentUsed }}% of budget used</span></div>
     </section>
@@ -273,7 +273,8 @@
             <article class="expense-row" data-category="{{ $expense->category }}">
                 <span class="expense-icon" aria-hidden="true">{{ strtoupper(substr($categories[$expense->category], 0, 1)) }}</span>
                 <div><div class="expense-name">{{ $expense->name }}</div><div class="expense-meta">{{ $categories[$expense->category] }} &middot; Paid by {{ $expense->user->name }} &middot; {{ $expense->expense_date->format('d M') }}</div></div>
-                <div class="expense-amount-wrap"><span class="expense-amount">PHP {{ number_format($expense->amount) }}</span><button class="expense-edit-toggle" type="button" data-expense-edit-toggle="{{ $expense->id }}" aria-expanded="{{ $errors->any() && (string) old('expense_id') === (string) $expense->id ? 'true' : 'false' }}" aria-controls="expense-edit-{{ $expense->id }}">Edit</button><form method="POST" action="{{ route('trips.expenses.destroy', [$trip, $expense]) }}" onsubmit="return confirm('Delete this expense? This cannot be undone.')">@csrf @method('DELETE')<button class="expense-delete-button" type="submit">Delete</button></form></div>
+                <div class="expense-amount-wrap"><span class="expense-amount">PHP {{ number_format($expense->amount) }}</span>@if ($canEditBudget)<button class="expense-edit-toggle" type="button" data-expense-edit-toggle="{{ $expense->id }}" aria-expanded="{{ $errors->any() && (string) old('expense_id') === (string) $expense->id ? 'true' : 'false' }}" aria-controls="expense-edit-{{ $expense->id }}">Edit</button><form method="POST" action="{{ route('trips.expenses.destroy', [$trip, $expense]) }}" onsubmit="return confirm('Delete this expense? This cannot be undone.')">@csrf @method('DELETE')<button class="expense-delete-button" type="submit">Delete</button></form>@endif</div>
+                @if ($canEditBudget)
                 <form class="expense-edit-form {{ $errors->any() && (string) old('expense_id') === (string) $expense->id ? 'is-open' : '' }}" id="expense-edit-{{ $expense->id }}" method="POST" action="{{ route('trips.expenses.update', [$trip, $expense]) }}">
                     @csrf
                     @method('PATCH')
@@ -286,6 +287,7 @@
                     <div class="expense-field expense-field--wide"><label for="expense-notes-{{ $expense->id }}">Note (optional)</label><textarea id="expense-notes-{{ $expense->id }}" name="notes" maxlength="500">{{ old('expense_id') == $expense->id ? old('notes', $expense->notes) : $expense->notes }}</textarea></div>
                     <div class="expense-edit-actions"><button class="expense-edit-cancel" type="button" data-expense-edit-cancel="{{ $expense->id }}">Cancel</button><button class="expense-edit-save" type="submit">Save changes</button></div>
                 </form>
+                @endif
             </article>
         @empty
             <div class="empty-expenses">No expenses yet. Add your first trip expense to start tracking the budget.</div>
@@ -294,7 +296,7 @@
 
     <aside class="split-card"><span class="split-icon" aria-hidden="true">=</span><div><strong>Split equally &middot; PHP {{ number_format($perTraveler) }} per person</strong><span>{{ $trip->travelers }} travelers &middot; {{ $expenses->count() }} expenses recorded</span></div></aside>
 
-    <button class="add-expense-button" id="add-expense-button" type="button"><span aria-hidden="true">+</span> Add expense</button>
+    @if ($canEditBudget)<button class="add-expense-button" id="add-expense-button" type="button"><span aria-hidden="true">+</span> Add expense</button>
     <form class="add-expense-form {{ $errors->any() && ! old('expense_id') && ! old('budget_form') ? 'is-open' : '' }}" id="add-expense-form" method="POST" action="{{ route('trips.expenses.store', $trip) }}">
         @csrf
         <h2>Add an expense</h2>
@@ -306,7 +308,7 @@
             <div class="expense-field expense-field--wide"><label for="expense-notes">Note (optional)</label><textarea id="expense-notes" name="notes" maxlength="500" placeholder="Add a short note">{{ old('notes') }}</textarea></div>
         </div>
         <div class="expense-form-actions"><button class="cancel-expense" id="cancel-expense" type="button">Cancel</button><button class="save-expense" type="submit">Save expense</button></div>
-    </form>
+    </form>@else<p class="empty-expenses">Only the trip owner and invited editors can add or change expenses.</p>@endif
 </section>
 @endsection
 
@@ -318,24 +320,24 @@
     const budgetEditForm = document.getElementById('budget-edit-form');
     const budgetEditToggle = document.getElementById('edit-budget-toggle');
 
-    budgetEditToggle.addEventListener('click', () => {
+    budgetEditToggle?.addEventListener('click', () => {
         const isOpen = budgetEditForm.classList.toggle('is-open');
         budgetEditToggle.setAttribute('aria-expanded', String(isOpen));
     });
 
-    document.getElementById('cancel-budget-edit').addEventListener('click', () => {
+    document.getElementById('cancel-budget-edit')?.addEventListener('click', () => {
         budgetEditForm.classList.remove('is-open');
         budgetEditToggle.setAttribute('aria-expanded', 'false');
     });
 
-    document.getElementById('add-expense-button').addEventListener('click', () => {
+    document.getElementById('add-expense-button')?.addEventListener('click', () => {
         addExpenseForm.classList.toggle('is-open');
         if (addExpenseForm.classList.contains('is-open')) {
             document.getElementById('expense-name').focus();
         }
     });
 
-    document.getElementById('cancel-expense').addEventListener('click', () => addExpenseForm.classList.remove('is-open'));
+    document.getElementById('cancel-expense')?.addEventListener('click', () => addExpenseForm.classList.remove('is-open'));
     document.querySelectorAll('[data-expense-edit-toggle]').forEach((button) => {
         button.addEventListener('click', () => {
             const editForm = document.getElementById(`expense-edit-${button.dataset.expenseEditToggle}`);

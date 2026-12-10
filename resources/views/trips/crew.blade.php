@@ -69,8 +69,8 @@
         <div class="feed-item"><span class="feed-avatar">{{ collect(explode(' ', auth()->user()->name))->filter()->take(2)->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))->implode('') }}</span><div><strong>{{ auth()->user()->name }} planned this trip</strong><p>{{ $trip->name }} is ready for your crew. Add people below to share the itinerary.</p></div></div>
         @foreach ($invitations as $invitation)<div class="feed-item"><span class="feed-avatar">{{ strtoupper(substr($invitation->email, 0, 1)) }}</span><div><strong>Invite sent to {{ $invitation->email }}</strong><p>{{ ucfirst($invitation->role) }} access &middot; {{ ucfirst($invitation->status) }}</p></div></div>@endforeach
         @forelse ($expenses->take(3) as $expense)<div class="feed-item"><span class="feed-avatar">{{ strtoupper(substr($expense->user->name, 0, 1)) }}</span><div><strong>{{ $expense->user->name }} added {{ $expense->name }}</strong><p>PHP {{ number_format($expense->amount) }} &middot; {{ $expense->expense_date->format('d M') }}</p></div></div>@empty<div class="empty-crew">New crew updates will show here as trip details and expenses are added.</div>@endforelse
-        <div class="crew-message-list">@foreach ($messages as $message)<article class="crew-message"><strong>{{ $message->user->name }}</strong><p>{{ $message->body }}</p><time>{{ $message->created_at->format('d M, g:i A') }}</time></article>@endforeach</div>
-        <form class="crew-message-form" id="crew-message-form" method="POST" action="{{ route('trips.messages.store', $trip) }}">@csrf<input name="body" maxlength="1000" placeholder="Message your crew..." required><button type="submit" aria-label="Send message">&rsaquo;</button></form>
+        <div class="crew-message-list" id="crew-chat-list" data-messages-url="{{ route('trips.messages.index', $trip) }}" aria-live="polite">@forelse ($messages as $message)<article class="crew-message"><strong>{{ $message->display_name }}</strong><p>{{ $message->body }}</p><time>{{ $message->created_at->format('d M, g:i A') }}</time></article>@empty<p class="empty-crew">No messages yet. Send the first update to your crew.</p>@endforelse</div>
+        <form class="crew-message-form" id="crew-message-form" method="POST" action="{{ route('trips.messages.store', $trip) }}">@csrf<input name="body" maxlength="1000" placeholder="Message your crew..." required><button type="submit" aria-label="Send message">&rsaquo;</button></form><p id="crew-chat-status" role="status" aria-live="polite"></p>
     </div><aside><section class="crew-roster"><h2>Travel crew</h2><div class="roster-row"><span class="member-avatar">{{ collect(explode(' ', auth()->user()->name))->filter()->take(2)->map(fn (string $part): string => strtoupper(substr($part, 0, 1)))->implode('') }}</span><div><strong>{{ auth()->user()->name }}</strong><small>Trip organizer</small></div><span class="roster-status">Owner</span></div>
         @foreach ($invitations as $invitation)<div class="roster-row"><span class="member-avatar pending">{{ strtoupper(substr($invitation->email, 0, 1)) }}</span><div><strong>{{ $invitation->email }}</strong><small>{{ ucfirst($invitation->role) }}</small></div><span class="roster-status">{{ ucfirst($invitation->status) }}</span></div>@endforeach
     </section><section class="crew-invite" id="crew-invite"><h2>Bring your people along</h2><p>Save an invitation for a travel companion. Email delivery is not set up yet.</p><form method="POST" action="{{ route('trips.invitations.store', $trip) }}">@csrf<input type="email" name="email" placeholder="Enter email address" value="{{ old('email') }}" required><select name="role"><option value="editor">Can edit</option><option value="viewer">Can view</option></select><button type="submit">Save invitation</button></form><p style="margin-top:12px"><a href="{{ route('trips.share', $trip) }}">Sharing settings</a></p></section></aside></div></section>
@@ -81,6 +81,100 @@
 
 @push('scripts')
 <script>
+    const crewChatList = document.getElementById('crew-chat-list');
+    const crewChatForm = document.getElementById('crew-message-form');
+    const crewChatStatus = document.getElementById('crew-chat-status');
+    let crewChatLoaded = false;
+
+    function renderCrewMessages(messages) {
+        const shouldStickToBottom = !crewChatLoaded || crewChatList.scrollHeight - crewChatList.scrollTop - crewChatList.clientHeight < 48;
+        crewChatList.replaceChildren();
+
+        if (messages.length === 0) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'empty-crew';
+            emptyMessage.textContent = 'No messages yet. Send the first update to your crew.';
+            crewChatList.append(emptyMessage);
+        }
+
+        messages.forEach((message) => {
+            const article = document.createElement('article');
+            article.className = 'crew-message';
+            const author = document.createElement('strong');
+            author.textContent = message.author;
+            const body = document.createElement('p');
+            body.textContent = message.body;
+            const timestamp = document.createElement('time');
+            timestamp.textContent = new Date(message.created_at).toLocaleString();
+            article.append(author, body, timestamp);
+            crewChatList.append(article);
+        });
+
+        crewChatLoaded = true;
+        if (shouldStickToBottom) {
+            crewChatList.scrollTop = crewChatList.scrollHeight;
+        }
+    }
+
+    async function refreshCrewMessages() {
+        if (document.hidden) {
+            return;
+        }
+
+        try {
+            const response = await fetch(crewChatList.dataset.messagesUrl, {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                renderCrewMessages(data.messages);
+                crewChatStatus.textContent = '';
+            } else {
+                crewChatStatus.textContent = 'Could not load messages. Refresh the page and try again.';
+            }
+        } catch (error) {
+            crewChatStatus.textContent = 'Connection interrupted. Reconnecting…';
+        }
+    }
+
+    crewChatForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const sendButton = crewChatForm.querySelector('button[type="submit"]');
+        const messageInput = crewChatForm.elements.body;
+        sendButton.disabled = true;
+        crewChatStatus.textContent = 'Sending…';
+
+        try {
+            const response = await fetch(crewChatForm.action, {
+                method: 'POST',
+                body: new FormData(crewChatForm),
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                cache: 'no-store',
+            });
+
+            if (!response.ok) {
+                crewChatStatus.textContent = 'Could not send this message. Please try again.';
+                return;
+            }
+
+            messageInput.value = '';
+            await refreshCrewMessages();
+            messageInput.focus();
+        } catch (error) {
+            crewChatStatus.textContent = 'Connection interrupted. Your message may not have been sent.';
+        } finally {
+            sendButton.disabled = false;
+        }
+    });
+
+    refreshCrewMessages();
+    window.setInterval(refreshCrewMessages, 3000);
+    window.addEventListener('focus', refreshCrewMessages);
+
     document.querySelectorAll('[data-crew-tab]').forEach((button) => button.addEventListener('click', () => {
         document.querySelectorAll('[data-crew-tab]').forEach((tab) => tab.classList.toggle('is-active', tab === button));
         document.querySelectorAll('[data-crew-panel]').forEach((panel) => panel.classList.toggle('is-active', panel.dataset.crewPanel === button.dataset.crewTab));

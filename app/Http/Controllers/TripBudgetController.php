@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BudgetExpense;
 use App\Models\TouristDestination;
 use App\Models\Trip;
+use App\Models\TripInvitation;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -14,7 +15,10 @@ class TripBudgetController extends Controller
 {
     public function show(Request $request, Trip $trip): View
     {
-        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $tripInvitation = $this->invitationFor($request, $trip);
+        $isOwner = $request->user()->trips()->whereKey($trip->id)->exists();
+        abort_unless($isOwner || $tripInvitation, 404);
+        $canEditBudget = $isOwner || $tripInvitation?->role === 'editor';
         $expenses = $trip->expenses()->with('user')->latest('expense_date')->get();
         $categories = [
             'stay' => 'Stay',
@@ -95,6 +99,10 @@ class TripBudgetController extends Controller
 
         return view('trips.budget', [
             'trip' => $trip,
+            'canEditBudget' => $canEditBudget,
+            'budgetBackUrl' => $isOwner
+                ? route('trips.show', $trip)
+                : route('trip-invitations.account', $tripInvitation),
             'expenses' => $expenses,
             'categories' => $categories,
             'categoryTotals' => $categoryTotals,
@@ -115,7 +123,7 @@ class TripBudgetController extends Controller
 
     public function store(Request $request, Trip $trip): RedirectResponse
     {
-        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $trip = $this->editableTrip($request, $trip);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'category' => ['required', Rule::in(['stay', 'activities', 'food', 'transport', 'other'])],
@@ -134,7 +142,7 @@ class TripBudgetController extends Controller
 
     public function update(Request $request, Trip $trip, BudgetExpense $expense): RedirectResponse
     {
-        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $trip = $this->editableTrip($request, $trip);
         $expense = $trip->expenses()->findOrFail($expense->id);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -151,7 +159,7 @@ class TripBudgetController extends Controller
 
     public function destroy(Request $request, Trip $trip, BudgetExpense $expense): RedirectResponse
     {
-        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $trip = $this->editableTrip($request, $trip);
         $expense = $trip->expenses()->findOrFail($expense->id);
         $expense->delete();
 
@@ -160,7 +168,7 @@ class TripBudgetController extends Controller
 
     public function updateBudget(Request $request, Trip $trip): RedirectResponse
     {
-        $trip = $request->user()->trips()->findOrFail($trip->id);
+        $trip = $this->editableTrip($request, $trip);
         $validated = $request->validate([
             'group_budget' => ['required', 'integer', 'min:0', 'max:100000000'],
         ]);
@@ -168,5 +176,24 @@ class TripBudgetController extends Controller
         $trip->update($validated);
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Trip budget updated.');
+    }
+
+    private function editableTrip(Request $request, Trip $trip): Trip
+    {
+        $isOwner = $request->user()->trips()->whereKey($trip->id)->exists();
+        $invitation = $this->invitationFor($request, $trip);
+
+        abort_unless($isOwner || $invitation?->role === 'editor', 404);
+
+        return $trip;
+    }
+
+    private function invitationFor(Request $request, Trip $trip): ?TripInvitation
+    {
+        return TripInvitation::query()
+            ->where('trip_id', $trip->id)
+            ->whereRaw('LOWER(email) = ?', [mb_strtolower($request->user()->email)])
+            ->where('status', 'pending')
+            ->first();
     }
 }
