@@ -30,6 +30,7 @@ class ProfileController extends Controller
         ]);
 
         $user->update($validated);
+        $this->recordAuditEvent($request, 'profile_updated', 'Updated profile information.');
 
         return redirect()->route('profile')->with('profile_status', 'Your profile has been updated.');
     }

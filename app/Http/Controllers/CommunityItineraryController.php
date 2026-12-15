@@ -144,7 +144,7 @@ class CommunityItineraryController extends Controller
             }
         }
 
-        $request->user()->trips()->create([
+        $copy = $request->user()->trips()->create([
             'name' => Str::limit('Copy of '.$sourceTrip->name, 120, ''),
             'destination' => $sourceTrip->destination,
             'start_date' => $startDate->toDateString(),
@@ -157,6 +157,7 @@ class CommunityItineraryController extends Controller
             'place_activity_schedule' => $placeActivitySchedule,
             'activity_date' => $startDate->toDateString(),
         ]);
+        $this->recordAuditEvent($request, 'trip_copied', 'Copied a public itinerary to trip ID '.$copy->id.'.');
 
         return redirect()->route('trips.index')->with('trip_saved', 'A copy of '.$sourceTrip->name.' was saved to My Trips.');
     }

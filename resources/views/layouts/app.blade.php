@@ -163,6 +163,7 @@
                 <a href="{{ route('profile') }}" @class(['active' => request()->routeIs('profile')])><span class="sidebar-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 20c.5-3.4 2.9-5.2 6.5-5.2s6 1.8 6.5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Profile</a>
                 <a href="{{ route('settings.index') }}" @class(['active' => request()->routeIs('settings.*')])><span class="sidebar-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="m19.2 13.8 1.2.9-1.2 2.1-1.5-.5a7.4 7.4 0 0 1-1.6.9l-.3 1.6h-2.5l-.3-1.6a7.4 7.4 0 0 1-1.6-.9l-1.5.5-1.2-2.1 1.2-.9a7.6 7.6 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.5.5a7.4 7.4 0 0 1 1.6-.9l.3-1.6h2.5l.3 1.6a7.4 7.4 0 0 1 1.6.9l1.5-.5 1.2 2.1-1.2.9a7.6 7.6 0 0 1 0 1.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>Settings</a>
                 <a href="{{ route('support.index') }}" @class(['active' => request()->routeIs('support.*')])><span class="sidebar-nav-icon" aria-hidden="true">?</span>{{ auth()->user()->role === 'user' ? 'Help & support' : 'Support inbox' }}</a>
+                <a href="{{ route('audit-logs.index') }}" @class(['active' => request()->routeIs('audit-logs.*') || request()->routeIs('admin.audit-logs.*')])><span class="sidebar-nav-icon" aria-hidden="true">⌑</span>{{ auth()->user()->isAdmin() ? 'Audit log' : 'My activity' }}</a>
                 @if (in_array(auth()->user()->role, ['admin', 'staff'], true))
                     <div class="sidebar-nav-heading">Workspace tools</div>
                     <a href="{{ route('staff.destinations.index') }}" @class(['active' => request()->routeIs('staff.destinations.*')])><span class="sidebar-nav-icon" aria-hidden="true">⌖</span>Manage destinations</a>
@@ -172,7 +173,6 @@
                     <div class="sidebar-nav-heading">Administration</div>
                     <a href="{{ route('admin.itineraries.index') }}" @class(['active' => request()->routeIs('admin.itineraries.*')])><span class="sidebar-nav-icon" aria-hidden="true">▤</span>User itineraries</a>
                     <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])><span class="sidebar-nav-icon" aria-hidden="true">♙</span>Manage users</a>
-                    <a href="{{ route('admin.audit-logs.index') }}" @class(['active' => request()->routeIs('admin.audit-logs.*')])><span class="sidebar-nav-icon" aria-hidden="true">⌑</span>Audit log</a>
                     <a href="{{ route('admin.security.intrusion-alerts.index') }}" @class(['active' => request()->routeIs('admin.security.intrusion-alerts.*')])><span class="sidebar-nav-icon" aria-hidden="true">⚠</span>Intrusion alerts</a>
                     <a href="{{ route('admin.backups.index') }}" @class(['active' => request()->routeIs('admin.backups.*')])><span class="sidebar-nav-icon" aria-hidden="true">▣</span>Backup &amp; restore</a>
                 @endif
@@ -257,11 +257,13 @@
         @if (auth()->user()->role === 'user')
             <a href="{{ route('explore') }}" @class(['active' => request()->routeIs('explore')])><span>◎</span>Explore</a>
             <a href="{{ route('trips.index') }}" @class(['active' => request()->routeIs('trips.*')])><span>▣</span>My Trips</a>
+            <a href="{{ route('audit-logs.index') }}" @class(['active' => request()->routeIs('audit-logs.*')])><span>⌑</span>Activity</a>
         @else
             <a href="{{ route('staff.destinations.index') }}" @class(['active' => request()->routeIs('staff.destinations.*')])><span>⌖</span>Destinations</a>
             <a href="{{ route('staff.community.index') }}" @class(['active' => request()->routeIs('staff.community.*')])><span>▤</span>Community</a>
             @if (auth()->user()->role === 'staff')<a href="{{ route('admin.dashboard') }}"><span>⚙</span>Admin</a>@endif
             @if (auth()->user()->isAdmin())<a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])><span>♙</span>Accounts</a>@endif
+            <a href="{{ route('audit-logs.index') }}" @class(['active' => request()->routeIs('audit-logs.*')])><span>⌑</span>Activity</a>
             <a href="{{ route('support.index') }}" @class(['active' => request()->routeIs('support.*')])><span>?</span>Support</a>
         @endif
         <a href="{{ route('profile') }}" @class(['active' => request()->routeIs('profile')])><span aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7"/><path d="M5.5 20c.5-3.4 2.9-5.2 6.5-5.2s6 1.8 6.5 5.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Profile</a>

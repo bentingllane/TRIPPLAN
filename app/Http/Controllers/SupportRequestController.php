@@ -22,7 +22,8 @@ class SupportRequestController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate(['subject' => ['required', 'string', 'max:120'], 'message' => ['required', 'string', 'max:5000']]);
-        $request->user()->supportRequests()->create($validated);
+        $supportRequest = $request->user()->supportRequests()->create($validated);
+        $this->recordAuditEvent($request, 'support_request_submitted', 'Submitted support request ID '.$supportRequest->id.'.');
 
         return back()->with('status', 'Support request submitted.');
     }
@@ -34,6 +35,7 @@ class SupportRequestController extends Controller
             'status' => ['required', Rule::in(['open', 'resolved'])],
         ]);
         $supportRequest->update([...$validated, 'responded_by' => $request->user()->id, 'responded_at' => now()]);
+        $this->recordAuditEvent($request, 'support_request_updated', 'Updated support request ID '.$supportRequest->id.'.');
 
         return back()->with('status', 'Support request updated.');
     }

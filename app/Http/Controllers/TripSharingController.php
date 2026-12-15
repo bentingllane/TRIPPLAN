@@ -44,6 +44,7 @@ class TripSharingController extends Controller
         ]);
 
         $trip->update($validated);
+        $this->recordAuditEvent($request, 'trip_sharing_updated', 'Updated sharing settings for trip ID '.$trip->id.'.');
 
         return redirect()->route('trips.share', $trip)->with('share_status', 'Sharing settings updated.');
     }
@@ -56,6 +57,7 @@ class TripSharingController extends Controller
         ]);
 
         $trip->update($validated);
+        $this->recordAuditEvent($request, 'trip_publication_updated', 'Changed community visibility for trip ID '.$trip->id.'.');
 
         return redirect()->route('trips.index')->with(
             'trip_publication_status',
@@ -93,6 +95,7 @@ class TripSharingController extends Controller
 
         if (in_array(config('mail.default'), ['log', 'array'], true)) {
             $this->notifyInvitedAccount($invitation, $request->user());
+            $this->recordAuditEvent($request, 'trip_invitation_sent', 'Invited a crew member to trip ID '.$trip->id.'.');
 
             return redirect()->route('trips.share', $trip)
                 ->with('share_status', $this->invitationStatus($invitation).' Copy the link below and send it to '.$invitation->email.'.')
@@ -117,6 +120,7 @@ class TripSharingController extends Controller
         }
 
         $this->notifyInvitedAccount($invitation, $request->user());
+        $this->recordAuditEvent($request, 'trip_invitation_sent', 'Invited a crew member to trip ID '.$trip->id.'.');
 
         return redirect()->route('trips.share', $trip)
             ->with('share_status', $this->invitationStatus($invitation).' Invitation email sent to '.$invitation->email.'.')
@@ -137,6 +141,7 @@ class TripSharingController extends Controller
         if ($roleChanged) {
             $invitation->load('trip');
             $this->notifyInvitedAccount($invitation, $request->user());
+            $this->recordAuditEvent($request, 'trip_invitation_role_updated', 'Changed crew access for invitation ID '.$invitation->id.'.');
         }
 
         return redirect()->route('trips.share', $trip)->with('share_status', 'Crew access updated.');
@@ -173,6 +178,7 @@ class TripSharingController extends Controller
             'author_name' => $validated['author_name'],
             'body' => $validated['body'],
         ]);
+        $this->recordAuditEvent($request, 'trip_message_sent', 'Sent a message to shared trip ID '.$trip->id.'.');
 
         return $this->messageResponse($request, $message, route('shared.show', $token));
     }
@@ -199,6 +205,7 @@ class TripSharingController extends Controller
             'author_name' => $isInvitee ? $user->name : $validated['author_name'],
             'body' => $validated['body'],
         ]);
+        $this->recordAuditEvent($request, 'trip_message_sent', 'Sent a message to invited trip ID '.$invitation->trip_id.'.');
 
         return $this->messageResponse($request, $message, route('trip-invitations.show', $token));
     }
@@ -223,6 +230,7 @@ class TripSharingController extends Controller
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
         ]);
+        $this->recordAuditEvent($request, 'trip_message_sent', 'Sent a message to invited trip ID '.$invitation->trip_id.'.');
 
         return $this->messageResponse($request, $message, route('trip-invitations.account', $invitation));
     }
@@ -323,6 +331,7 @@ class TripSharingController extends Controller
                 ->values()
                 ->all(),
         ]);
+        $this->recordAuditEvent($request, 'shared_trip_updated', 'Updated shared trip ID '.$trip->id.'.');
 
         return redirect()
             ->route(isset($invitation) ? 'trip-invitations.show' : 'shared.show', $token)
@@ -389,6 +398,7 @@ class TripSharingController extends Controller
                 ->values()
                 ->all(),
         ]);
+        $this->recordAuditEvent($request, 'shared_trip_updated', 'Updated trip ID '.$invitation->trip_id.' through a crew invitation.');
 
         return redirect()
             ->route('trip-invitations.account', $invitation)

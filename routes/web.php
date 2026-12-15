@@ -50,6 +50,7 @@ Route::get('/invite/{token}', [TripSharingController::class, 'invitationShow'])-
 Route::middleware(['auth', 'approved'])->group(function (): void {
     Route::get('/support', [SupportRequestController::class, 'index'])->name('support.index');
     Route::post('/support', [SupportRequestController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::middleware('staff')->prefix('staff')->name('staff.')->group(function (): void {
         Route::get('/', [StaffWorkspaceController::class, 'dashboard'])->name('dashboard');
         Route::get('/admin-access', [StaffWorkspaceController::class, 'adminAccessDenied'])->name('admin-access');

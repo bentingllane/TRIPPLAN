@@ -56,6 +56,7 @@ class SettingsController extends Controller
         ]);
 
         $request->user()->forceFill(['preferences' => $validated])->save();
+        $this->recordAuditEvent($request, 'trip_preferences_updated', 'Updated trip planning preferences.');
 
         return redirect()->route('settings.index')->with('settings_status', 'Your trip planning preferences have been saved.');
     }

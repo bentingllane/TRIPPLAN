@@ -35,6 +35,7 @@ class TravelCrewController extends Controller
             'user_id' => $request->user()->id,
             'body' => $validated['body'],
         ]);
+        $this->recordAuditEvent($request, 'trip_message_sent', 'Sent a crew message to trip ID '.$trip->id.'.');
 
         if ($request->expectsJson()) {
             return response()->json(['message' => $this->messageData($message->load('user'))], 201)
