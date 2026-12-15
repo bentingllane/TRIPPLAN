@@ -168,7 +168,7 @@
                     <a href="{{ route('staff.destinations.index') }}" @class(['active' => request()->routeIs('staff.destinations.*')])><span class="sidebar-nav-icon" aria-hidden="true">⌖</span>Manage destinations</a>
                     <a href="{{ route('staff.community.index') }}" @class(['active' => request()->routeIs('staff.community.*')])><span class="sidebar-nav-icon" aria-hidden="true">▤</span>Community review</a>
                 @endif
-                @if (auth()->user()->isAdmin())
+                @if (in_array(auth()->user()->role, ['admin', 'staff'], true))
                     <div class="sidebar-nav-heading">Administration</div>
                     <a href="{{ route('admin.itineraries.index') }}" @class(['active' => request()->routeIs('admin.itineraries.*')])><span class="sidebar-nav-icon" aria-hidden="true">▤</span>User itineraries</a>
                     <a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])><span class="sidebar-nav-icon" aria-hidden="true">♙</span>Manage users</a>
@@ -260,6 +260,7 @@
         @else
             <a href="{{ route('staff.destinations.index') }}" @class(['active' => request()->routeIs('staff.destinations.*')])><span>⌖</span>Destinations</a>
             <a href="{{ route('staff.community.index') }}" @class(['active' => request()->routeIs('staff.community.*')])><span>▤</span>Community</a>
+            @if (auth()->user()->role === 'staff')<a href="{{ route('admin.dashboard') }}"><span>⚙</span>Admin</a>@endif
             @if (auth()->user()->isAdmin())<a href="{{ route('admin.users.index') }}" @class(['active' => request()->routeIs('admin.users.*')])><span>♙</span>Accounts</a>@endif
             <a href="{{ route('support.index') }}" @class(['active' => request()->routeIs('support.*')])><span>?</span>Support</a>
         @endif

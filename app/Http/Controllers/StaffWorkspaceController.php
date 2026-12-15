@@ -13,6 +13,11 @@ use Illuminate\View\View;
 
 class StaffWorkspaceController extends Controller
 {
+    public function adminAccessDenied(): View
+    {
+        return view('staff.admin-access');
+    }
+
     public function dashboard(): View
     {
         return view('staff.dashboard', [

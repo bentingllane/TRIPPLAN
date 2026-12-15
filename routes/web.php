@@ -52,6 +52,7 @@ Route::middleware(['auth', 'approved'])->group(function (): void {
     Route::post('/support', [SupportRequestController::class, 'store'])->middleware('throttle:5,1')->name('support.store');
     Route::middleware('staff')->prefix('staff')->name('staff.')->group(function (): void {
         Route::get('/', [StaffWorkspaceController::class, 'dashboard'])->name('dashboard');
+        Route::get('/admin-access', [StaffWorkspaceController::class, 'adminAccessDenied'])->name('admin-access');
         Route::get('/destinations', [StaffWorkspaceController::class, 'destinations'])->name('destinations.index');
         Route::post('/destinations', [StaffWorkspaceController::class, 'storeDestination'])->name('destinations.store');
         Route::patch('/destinations/{destination}', [StaffWorkspaceController::class, 'updateDestination'])->name('destinations.update');
