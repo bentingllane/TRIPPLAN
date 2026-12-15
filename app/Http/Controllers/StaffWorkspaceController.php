@@ -39,7 +39,8 @@ class StaffWorkspaceController extends Controller
         ]);
         $validated['slug'] = Str::slug($validated['name']).'-'.Str::lower(Str::random(5));
         $validated['is_published'] = $request->boolean('is_published');
-        TouristDestination::query()->create($validated);
+        $destination = TouristDestination::query()->create($validated);
+        $this->recordAuditEvent($request, 'destination_added', 'Added destination "'.$destination->name.'" (ID '.$destination->id.').');
 
         return back()->with('status', 'Destination added.');
     }
@@ -54,6 +55,7 @@ class StaffWorkspaceController extends Controller
             'source_name' => ['required', 'string', 'max:255'], 'is_published' => ['required', Rule::in(['0', '1'])],
         ]);
         $destination->update($validated);
+        $this->recordAuditEvent($request, 'destination_edited', 'Edited destination "'.$destination->name.'" (ID '.$destination->id.').');
 
         return back()->with('status', 'Destination updated.');
     }
@@ -68,6 +70,7 @@ class StaffWorkspaceController extends Controller
         $request->validate(['is_public' => ['required', Rule::in(['0'])]]);
         abort_unless($trip->is_public, 404);
         $trip->update(['is_public' => false]);
+        $this->recordAuditEvent($request, 'itinerary_moderated', 'Removed trip "'.$trip->name.'" (ID '.$trip->id.') from the community.');
 
         return back()->with('status', 'Itinerary visibility updated.');
     }

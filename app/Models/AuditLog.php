@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends Model
 {
-    protected $fillable = ['user_id', 'event', 'email', 'ip_address', 'user_agent'];
+    protected $fillable = ['user_id', 'event', 'email', 'ip_address', 'user_agent', 'description'];
 
     public $timestamps = false;
 

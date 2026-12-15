@@ -132,10 +132,11 @@ class TripBudgetController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $trip->expenses()->create([
+        $expense = $trip->expenses()->create([
             ...$validated,
             'user_id' => $request->user()->id,
         ]);
+        $this->recordAuditEvent($request, 'expense_added', 'Added expense "'.$expense->name.'" (ID '.$expense->id.') to trip "'.$trip->name.'" (ID '.$trip->id.').');
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense added to this trip.');
     }
@@ -153,6 +154,7 @@ class TripBudgetController extends Controller
         ]);
 
         $expense->update($validated);
+        $this->recordAuditEvent($request, 'expense_edited', 'Edited expense "'.$expense->name.'" (ID '.$expense->id.') on trip "'.$trip->name.'" (ID '.$trip->id.').');
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense updated.');
     }
@@ -161,6 +163,7 @@ class TripBudgetController extends Controller
     {
         $trip = $this->editableTrip($request, $trip);
         $expense = $trip->expenses()->findOrFail($expense->id);
+        $this->recordAuditEvent($request, 'expense_deleted', 'Deleted expense "'.$expense->name.'" (ID '.$expense->id.') from trip "'.$trip->name.'" (ID '.$trip->id.').');
         $expense->delete();
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Expense deleted.');
@@ -174,6 +177,7 @@ class TripBudgetController extends Controller
         ]);
 
         $trip->update($validated);
+        $this->recordAuditEvent($request, 'trip_budget_edited', 'Edited the budget for trip "'.$trip->name.'" (ID '.$trip->id.').');
 
         return redirect()->route('trips.budget', $trip)->with('expense_status', 'Trip budget updated.');
     }

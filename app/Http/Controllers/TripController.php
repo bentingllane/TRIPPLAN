@@ -143,6 +143,7 @@ class TripController extends Controller
             'place_activity_schedule' => $placeActivitySchedule,
             'activity_date' => $startDate->toDateString(),
         ]);
+        $this->recordAuditEvent($request, 'trip_added', 'Added trip "'.$trip->name.'" (ID '.$trip->id.').');
 
         return redirect()->route('trips.index')->with('trip_saved', $trip->name.' saved to My Trips. Open its itinerary whenever you want to edit the activities.');
     }
@@ -401,9 +402,15 @@ class TripController extends Controller
 
         if ($trip instanceof Trip) {
             $trip->update($tripDraft);
+            $event = 'trip_edited';
+            $action = 'Edited';
         } else {
             $trip = $request->user()->trips()->create($tripDraft);
+            $event = 'trip_added';
+            $action = 'Added';
         }
+
+        $this->recordAuditEvent($request, $event, $action.' trip "'.$trip->name.'" (ID '.$trip->id.').');
 
         $request->session()->put('trip_record_id', $trip->id);
 
@@ -540,6 +547,7 @@ class TripController extends Controller
         if (! $tripRecord) {
             $tripRecord = $request->user()->trips()->create($tripDraft);
             $request->session()->put('trip_record_id', $tripRecord->id);
+            $this->recordAuditEvent($request, 'trip_added', 'Added trip "'.$tripRecord->name.'" (ID '.$tripRecord->id.').');
         }
 
         $defaultActiveDate = $days[min(1, count($days) - 1)]['date'];
@@ -612,6 +620,7 @@ class TripController extends Controller
     public function destroy(Request $request, Trip $trip): RedirectResponse
     {
         $trip = $request->user()->trips()->findOrFail($trip->id);
+        $this->recordAuditEvent($request, 'trip_deleted', 'Deleted trip "'.$trip->name.'" (ID '.$trip->id.').');
         $trip->delete();
 
         return redirect()->route('trips.index')->with('trip_saved', 'Trip deleted.');
